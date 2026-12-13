@@ -31,9 +31,9 @@ public class SettingsMenu : MonoBehaviour
         BuildResolutions();
         openButton.onClick.AddListener(Open);
         closeButton.onClick.AddListener(Close);
-        master.onValueChanged.AddListener(v => { GameSettings.Current.master = v; LiveChanged(); });
-        bgm.onValueChanged.AddListener(v => { GameSettings.Current.bgm = v; LiveChanged(); });
-        sfx.onValueChanged.AddListener(v => { GameSettings.Current.sfx = v; LiveChanged(); });
+        master.onValueChanged.AddListener(v => { GameSettings.Current.master = v; LiveChanged(masterValue, v); });
+        bgm.onValueChanged.AddListener(v => { GameSettings.Current.bgm = v; LiveChanged(bgmValue, v); });
+        sfx.onValueChanged.AddListener(v => { GameSettings.Current.sfx = v; LiveChanged(sfxValue, v); });
         previousResolution.onClick.AddListener(() => CycleResolution(-1));
         nextResolution.onClick.AddListener(() => CycleResolution(1));
         fullscreenButton.onClick.AddListener(() => { fullscreen = !fullscreen; RefreshDisplay(); });
@@ -114,12 +114,14 @@ public class SettingsMenu : MonoBehaviour
         resolutionLabel.text = size.x + " x " + size.y;
         fullscreenLabel.text = fullscreen ? "[X]  Fullscreen" : "[  ]  Windowed";
     }
-    private void LiveChanged() { GameSettings.ApplyLive(); RefreshValues(); GameSettings.Save(); }
+    // 슬라이더를 드래그하는 동안 매 틱 디스크에 쓰지 않도록 저장은 Close/OnDestroy에서 한 번만 한다.
+    private void LiveChanged(TMP_Text label, float value) { GameSettings.ApplyLive(); SetPercent(label, value); }
+    private static void SetPercent(TMP_Text label, float value) => label.text = Mathf.RoundToInt(value * 100) + "%";
     private void RefreshValues()
     {
-        masterValue.text = Mathf.RoundToInt(master.value * 100) + "%";
-        bgmValue.text = Mathf.RoundToInt(bgm.value * 100) + "%";
-        sfxValue.text = Mathf.RoundToInt(sfx.value * 100) + "%";
+        SetPercent(masterValue, master.value);
+        SetPercent(bgmValue, bgm.value);
+        SetPercent(sfxValue, sfx.value);
     }
     private void Refresh()
     {
