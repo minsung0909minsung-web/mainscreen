@@ -14,6 +14,22 @@ public class SettingsMenu : MonoBehaviour
     public Slider master, bgm, sfx;
     public TMP_Text masterValue, bgmValue, sfxValue, status, resolutionLabel, fullscreenLabel;
     public Button previousResolution, nextResolution, fullscreenButton;
+    [Tooltip("창 모드 선택기의 '<' 버튼(선택). fullscreenButton은 '>' 버튼이다. 둘 다 전체화면/창 모드를 바꾼다.")]
+    public Button previousFullscreen;
+    [Tooltip("CANCEL: 연 뒤에 바꾼 음량을 되돌리고, 적용하지 않은 화면 변경을 버린 채 닫는다(선택).")]
+    public Button cancelButton;
+    [Tooltip("열기/닫기 CRT 애니메이션(선택). 비워 두면 즉시 열고 닫는다.")]
+    public SettingsCrtTransition transition;
+    [HideInInspector] public int layoutVersion; // SettingsUIBuilder.LayoutVersion
+
+    [Header("Category tabs (왼쪽 카테고리 버튼 → 오른쪽 페이지)")]
+    [Tooltip("같은 순서로 tabPages / tabMarkers와 짝을 이룬다. 비워 두면 탭 없이 모든 항목이 한 화면에 보인다.")]
+    public Button[] tabButtons = new Button[0];
+    public GameObject[] tabPages = new GameObject[0];
+    [Tooltip("선택된 탭 버튼에 켜지는 표시(빨간 막대 등). 비워도 된다.")]
+    public GameObject[] tabMarkers = new GameObject[0];
+    public int CurrentTab { get; private set; }
+    private static readonly Color SelectedText = new Color(.95f, .93f, .92f), IdleText = new Color(.62f, .64f, .67f);
 
     private readonly List<Vector2Int> resolutions = new List<Vector2Int>();
     private readonly List<InputAction> suspendedActions = new List<InputAction>();
@@ -22,11 +38,17 @@ public class SettingsMenu : MonoBehaviour
     private float previousTimeScale;
     private CursorLockMode previousCursorLock;
     private bool previousCursorVisible;
-    public bool IsOpen => modal != null && modal.activeSelf;
+    private float openMaster, openBgm, openSfx;
+    private bool isOpen;
+    private CanvasGroup modalGroup;
+    public bool IsOpen => isOpen;
 
     private void Awake()
     {
         modal.SetActive(false);
+        // 닫히는 애니메이션 동안에도 뒤쪽 메뉴를 바로 누를 수 있도록 입력 차단을 끄는 데 쓴다.
+        modalGroup = modal.GetComponent<CanvasGroup>();
+        if (modalGroup == null) modalGroup = modal.AddComponent<CanvasGroup>();
         GameSettings.Initialize();
         BuildResolutions();
         openButton.onClick.AddListener(Open);
@@ -36,10 +58,34 @@ public class SettingsMenu : MonoBehaviour
         sfx.onValueChanged.AddListener(v => { GameSettings.Current.sfx = v; LiveChanged(sfxValue, v); });
         previousResolution.onClick.AddListener(() => CycleResolution(-1));
         nextResolution.onClick.AddListener(() => CycleResolution(1));
-        fullscreenButton.onClick.AddListener(() => { fullscreen = !fullscreen; RefreshDisplay(); });
+        fullscreenButton.onClick.AddListener(ToggleFullscreen);
+        if (previousFullscreen != null) previousFullscreen.onClick.AddListener(ToggleFullscreen);
+        if (cancelButton != null) cancelButton.onClick.AddListener(Cancel);
         applyDisplayButton.onClick.AddListener(ApplyDisplay);
         resetButton.onClick.AddListener(() => { GameSettings.ResetAudio(); Refresh(); status.text = "Audio restored."; });
+        for (int i = 0; i < tabButtons.Length; i++)
+        {
+            int tab = i;
+            if (tabButtons[i] != null) tabButtons[i].onClick.AddListener(() => ShowTab(tab));
+        }
         Refresh();
+    }
+
+    // 왼쪽 패널에 index번째 카테고리 페이지만 보이게 하고, 해당 버튼에 선택 표시를 켠다.
+    public void ShowTab(int index)
+    {
+        if (tabPages.Length == 0) return;
+        CurrentTab = Mathf.Clamp(index, 0, tabPages.Length - 1);
+        for (int i = 0; i < tabPages.Length; i++)
+            if (tabPages[i] != null) tabPages[i].SetActive(i == CurrentTab);
+        for (int i = 0; i < tabMarkers.Length; i++)
+            if (tabMarkers[i] != null) tabMarkers[i].SetActive(i == CurrentTab);
+        // 선택된 탭 글자는 밝게, 나머지는 어둡게
+        for (int i = 0; i < tabButtons.Length; i++)
+        {
+            var label = tabButtons[i] != null ? tabButtons[i].GetComponentInChildren<TMP_Text>(true) : null;
+            if (label != null) label.color = i == CurrentTab ? SelectedText : IdleText;
+        }
     }
 
     public void Open()
@@ -54,22 +100,43 @@ public class SettingsMenu : MonoBehaviour
         suspendedActions.Clear();
         var map = InputSystem.actions?.FindActionMap("Player");
         if (map != null) foreach (var action in map.actions) if (action.enabled) { suspendedActions.Add(action); action.Disable(); }
+        isOpen = true;
+        modalGroup.blocksRaycasts = true;
         modal.SetActive(true);
         openButton.interactable = false;
         Refresh();
-        status.text = "Audio saves automatically. Display: Apply.";
-        EventSystem.current?.SetSelectedGameObject(closeButton.gameObject);
+        openMaster = GameSettings.Current.master; openBgm = GameSettings.Current.bgm; openSfx = GameSettings.Current.sfx;
+        if (transition != null) transition.PlayOpen();
+        ShowTab(0);
+        status.text = "";
+        var focus = tabButtons.Length > 0 && tabButtons[0] != null ? tabButtons[0] : closeButton;
+        EventSystem.current?.SetSelectedGameObject(focus.gameObject);
     }
 
     public void Close()
     {
         if (!IsOpen) return;
         GameSettings.Save();
-        modal.SetActive(false);
+        isOpen = false;
+        modalGroup.blocksRaycasts = false;
         RestoreGame();
         openButton.interactable = true;
         EventSystem.current?.SetSelectedGameObject(null);
+        // 게임 상태는 즉시 복구하고, 창은 애니메이션이 끝난 뒤 끈다.
+        if (transition != null) transition.PlayClose(() => { if (!isOpen) modal.SetActive(false); });
+        else modal.SetActive(false);
     }
+
+    public void Cancel()
+    {
+        if (!IsOpen) return;
+        GameSettings.Current.master = openMaster; GameSettings.Current.bgm = openBgm; GameSettings.Current.sfx = openSfx;
+        GameSettings.ApplyLive();
+        Refresh();
+        Close();
+    }
+
+    private void ToggleFullscreen() { fullscreen = !fullscreen; RefreshDisplay(); }
 
     private void RestoreGame()
     {
@@ -112,7 +179,7 @@ public class SettingsMenu : MonoBehaviour
     {
         var size = resolutions[resolutionIndex];
         resolutionLabel.text = size.x + " x " + size.y;
-        fullscreenLabel.text = fullscreen ? "[X]  Fullscreen" : "[  ]  Windowed";
+        fullscreenLabel.text = fullscreen ? "FULLSCREEN" : "WINDOWED";
     }
     // 슬라이더를 드래그하는 동안 매 틱 디스크에 쓰지 않도록 저장은 Close/OnDestroy에서 한 번만 한다.
     private void LiveChanged(TMP_Text label, float value) { GameSettings.ApplyLive(); SetPercent(label, value); }

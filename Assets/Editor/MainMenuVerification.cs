@@ -74,10 +74,17 @@ public static class MainMenuVerification
             ExpectPage(MainMenuScreen.MenuPage.Main);
         });
         Click(() => menu.startButton);
-        steps.Add(() => ExpectPage(MainMenuScreen.MenuPage.StartGame));
+        steps.Add(() =>
+        {
+            ExpectPage(MainMenuScreen.MenuPage.StartGame);
+            Require(menu.characterSelect != null && menu.characterSelect.roster.Length >= 3, "Character roster missing");
+            Require(!menu.newGameButton.interactable, "Deploy must stay locked until the party is full");
+        });
+        for (int i = 0; i < 3; i++) { int slot = i; Click(() => menu.characterSelect.rosterSlots[slot].button); }
+        steps.Add(() => Require(menu.characterSelect.IsPartyFull && menu.newGameButton.interactable, "Party selection failed"));
         Screenshot("Logs/MainMenu-StartGame.png", 1920, 1080);
         Click(() => menu.newGameButton);
-        steps.Add(() => Require(menu.startStatusText.text.Contains("준비 중"), "New game feedback missing"));
+        steps.Add(() => Require(menu.startStatusText.text.Contains("준비 중") && RunSetup.Party.Count == 3, "New game feedback or party handoff missing"));
         Click(() => menu.startBackButton);
         steps.Add(() => ExpectPage(MainMenuScreen.MenuPage.Main));
         Click(() => menu.loadButton);
@@ -89,7 +96,12 @@ public static class MainMenuVerification
         steps.Add(() => ExpectPage(MainMenuScreen.MenuPage.Main));
         Click(() => menu.settingsButton);
         steps.Add(() => Require(settings.IsOpen, "Settings click failed"));
+        Screenshot("Logs/MainMenu-Settings-Opening.png", 1920, 1080);
+        steps.Add(() => { if (settings.transition != null) settings.transition.Complete(); });
         Screenshot("Logs/MainMenu-Settings.png", 1920, 1080);
+        Click(() => settings.tabButtons[1]);
+        steps.Add(() => Require(settings.tabPages[1].activeSelf, "Audio tab click failed"));
+        Screenshot("Logs/MainMenu-Settings-Audio.png", 1920, 1080);
         Escape();
         steps.Add(() => { Require(!settings.IsOpen, "Esc did not close settings"); ExpectPage(MainMenuScreen.MenuPage.Main); });
         Click(() => menu.quitButton);
