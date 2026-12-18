@@ -3,7 +3,7 @@ using UnityEngine;
 using UnityEngine.UI;
 using L = MainMenuLayoutBuilder;
 
-// MainMenuUI.prefab에 하위 화면(게임 시작/불러오기/나가기 확인)만 추가하거나 다시 만든다.
+// MainMenuUI.prefab에 하위 화면(게임 시작=캐릭터 선택/불러오기/나가기 확인)만 추가하거나 다시 만든다.
 // SketchLayout(메인 화면)은 건드리지 않으므로 직접 수정한 메인 화면이 유지된다.
 public static class MainMenuScreensBuilder
 {
@@ -35,14 +35,9 @@ public static class MainMenuScreensBuilder
         }
         menu.mainScreen = root.transform.Find("SketchLayout").gameObject;
 
-        // 게임 시작
+        // 게임 시작 = 캐릭터 선택창 (CharacterSelectBuilder)
+        CharacterSelectBuilder.Build(root, menu);
         var board = new[] { new Vector2(460, 150), new Vector2(1460, 120), new Vector2(1440, 930), new Vector2(480, 960) };
-        var start = Board(root, "StartGameScreen", board, false);
-        menu.startScreen = start.parent.gameObject;
-        Title(start, board, "Title", "게임 시작", .08f, .05f, .92f, .22f, 72);
-        menu.startStatusText = Area(start, board, "StatusArea", "새 게임을 시작합니다.", .08f, .27f, .92f, .50f, 36);
-        menu.newGameButton = MenuButton(start, board, "NewGameButton", "새 게임", .08f, .57f, .92f, .76f, 52);
-        menu.startBackButton = MenuButton(start, board, "BackButton", "뒤로 (Esc)", .08f, .82f, .42f, .95f, 34);
 
         // 불러오기
         var load = Board(root, "LoadGameScreen", board, false);
@@ -97,13 +92,6 @@ public static class MainMenuScreensBuilder
 
     private static Text Title(Transform parent, Vector2[] b, string name, string text, float l, float t, float r, float bottom, int size) =>
         L.Label(Region(parent, b, name, l, t, r, bottom, Color.clear).transform, "Label", text, size, Ink);
-
-    private static Text Area(Transform parent, Vector2[] b, string name, string text, float l, float t, float r, float bottom, int size)
-    {
-        var area = Region(parent, b, name, l, t, r, bottom, AreaFill);
-        L.Border(area, name + "Border", Ink, 3);
-        return L.Label(area.transform, "Label", text, size, Ink);
-    }
 
     private static Button MenuButton(Transform parent, Vector2[] b, string name, string text, float l, float t, float r, float bottom, int size)
     {

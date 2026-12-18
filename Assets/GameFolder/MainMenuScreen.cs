@@ -18,8 +18,10 @@ public class MainMenuScreen : MonoBehaviour
 
     [Header("Start game screen")]
     public GameObject startScreen;
-    public Button newGameButton, startBackButton;
+    public Button newGameButton, startBackButton; // newGameButton = 캐릭터 선택창의 출격 버튼
     public Text startStatusText;
+    [Tooltip("게임 시작 화면의 대원 편성. 비어 있으면 예전처럼 바로 새 게임을 시작한다.")]
+    public CharacterSelectScreen characterSelect;
 
     [Header("Load game screen")]
     public GameObject loadScreen;
@@ -88,12 +90,16 @@ public class MainMenuScreen : MonoBehaviour
         loadScreen.SetActive(screen == MenuPage.LoadGame);
         quitScreen.SetActive(screen == MenuPage.QuitConfirm);
 
-        if (screen == MenuPage.StartGame) startStatusText.text = "새 게임을 시작합니다.";
+        if (screen == MenuPage.StartGame)
+        {
+            if (characterSelect != null) characterSelect.Open();
+            else startStatusText.text = "새 게임을 시작합니다.";
+        }
         if (screen == MenuPage.LoadGame) loadStatusText.text = "불러올 슬롯을 선택하세요.";
 
         Button focus = screen switch
         {
-            MenuPage.StartGame => newGameButton,
+            MenuPage.StartGame => characterSelect != null ? characterSelect.DefaultFocus : newGameButton,
             MenuPage.LoadGame => loadSlotButtons.Length > 0 ? loadSlotButtons[0] : loadBackButton,
             MenuPage.QuitConfirm => quitCancelButton,
             _ => returnFocus,
@@ -108,6 +114,7 @@ public class MainMenuScreen : MonoBehaviour
     public void StartNewGame()
     {
         if (loadingScene) return;
+        if (characterSelect != null && !characterSelect.TryConfirm()) return; // 편성 결과를 RunSetup에 저장
         onStartGame.Invoke();
         if (!string.IsNullOrWhiteSpace(gameplayScene))
         {
