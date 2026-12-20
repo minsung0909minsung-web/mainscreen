@@ -70,7 +70,7 @@ public static class BattleSoundInstaller
     [MenuItem("Tools/Main Menu/Install Dragon Sounds")]
     public static void InstallDragonSounds()
     {
-        foreach (var (skillName, soundName) in new[] { ("Dragon_3", "Dragon_ReverseScale"), ("Dragon_PlumArrow", "Dragon_PlumArrow") })
+        foreach (var (skillName, soundName) in new[] { ("Dragon_2", "Dragon_Roar"), ("Dragon_3", "Dragon_ReverseScale"), ("Dragon_PlumArrow", "Dragon_PlumArrow") })
         {
             var clip = LoadSound(soundName);
             var skill = AssetDatabase.LoadAssetAtPath<BattleSystem.SkillData>(Skills + skillName + ".asset");

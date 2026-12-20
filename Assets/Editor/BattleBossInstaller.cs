@@ -47,8 +47,26 @@ public static class BattleBossInstaller
         settings.floor2Boss = giant;
         settings.floor3Boss = dragon;
         EditorUtility.SetDirty(settings);
+        InstallKkwariGaze();
         AssetDatabase.SaveAssets();
         Debug.Log($"BATTLE_BOSSES_INSTALLED yeonHp={yeon.maxHealth} heal=18 shield=30 taunt=1 giant={giant.maxHealth} dragon={dragon.maxHealth}");
+    }
+
+    // 꽈리의 시선: 꽈리 공격에 맞은 대원은 1턴 동안 공격력 20% 감소
+    public const int GazeAttackDown = 20;
+    [MenuItem("Tools/Main Menu/Install Kkwari Gaze")]
+    public static void InstallKkwariGaze()
+    {
+        foreach (var name in new[] { "Kkwari_1", "Kkwari_2", "Kkwari_3", "Kkwari_4", "GiantKkwari_1" })
+        {
+            var skill = Load<SkillData>("Skills/" + name);
+            if (skill == null) throw new System.Exception("꽈리 스킬이 없습니다: " + name);
+            skill.effects.RemoveAll(e => e.type == EffectType.AttackDown);
+            skill.effects.Add(new EffectData(EffectType.AttackDown, GazeAttackDown, EffectTarget.SkillTargets, 1));
+            EditorUtility.SetDirty(skill);
+        }
+        AssetDatabase.SaveAssets();
+        Debug.Log("KKWARI_GAZE_INSTALLED");
     }
 
     [MenuItem("Tools/Main Menu/Install Dragon Standing")]

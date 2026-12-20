@@ -137,6 +137,20 @@ public class FloorMapScreen : MonoBehaviour
     private GameObject endingScreen;
     private TMP_Text endingTitle;
     private Button creditsExitButton;
+    private RectTransform creditsViewport;
+    private TMP_Text creditsRoll;
+    public string CreditsText => creditsRoll != null ? creditsRoll.text : "";
+
+    // 크레딧 (팀 Prompt)
+    public const string Credits =
+        "<size=150%><b>Team Prompt</b></size>\n\n" +
+        "<color=#8FD3FF>팀장</color>\n이하랑\n\n" +
+        "<color=#8FD3FF>개발</color>\nUI  김민성\n전투  정현준\n\n" +
+        "<color=#8FD3FF>디자인</color>\n캐릭터 모션 및 몬스터  김근호\n맵 디자인  지현민\n아이템  서한성, 배경준, 이주윤, 김근호\n\n" +
+        "<color=#8FD3FF>사운드</color>\nBGM  김민성, 서한성\n효과음  서한성\n\n" +
+        "<color=#8FD3FF>세부 효과</color>\n기획팀\n\n" +
+        "<color=#8FD3FF>Special Thanks</color>\n담당 선생님  노도균 쌤\nChatGPT, Claude\n\n\n" +
+        "플레이해 주셔서 감사합니다.";
 
     public int CurrentFloor => floorIndex + 1;
     public bool DevelopmentReached => CurrentFloor > LastPlayableFloor;
@@ -775,6 +789,7 @@ public class FloorMapScreen : MonoBehaviour
 
         endingScreen.transform.SetAsLastSibling();
         creditsExitButton.gameObject.SetActive(false);
+        if (creditsViewport != null) creditsViewport.gameObject.SetActive(false);
         endingTitle.rectTransform.anchorMin = endingTitle.rectTransform.anchorMax = new Vector2(.5f, .5f);
         endingTitle.rectTransform.anchoredPosition = Vector2.zero;
         endingTitle.text = "4층\n개발 중입니다.";
@@ -789,8 +804,51 @@ public class FloorMapScreen : MonoBehaviour
         endingTitle.rectTransform.anchorMin = endingTitle.rectTransform.anchorMax = new Vector2(.5f, .82f);
         endingTitle.rectTransform.anchoredPosition = Vector2.zero;
         endingTitle.text = "크레딧";
+        if (creditsViewport == null)
+        {
+            var view = new GameObject("CreditsViewport", typeof(RectTransform), typeof(RectMask2D));
+            view.layer = gameObject.layer;
+            creditsViewport = (RectTransform)view.transform;
+            creditsViewport.SetParent(endingScreen.transform, false);
+            creditsViewport.anchorMin = new Vector2(.15f, .2f);
+            creditsViewport.anchorMax = new Vector2(.85f, .76f);
+            creditsViewport.offsetMin = creditsViewport.offsetMax = Vector2.zero;
+            var roll = new GameObject("CreditsRoll", typeof(RectTransform), typeof(TextMeshProUGUI));
+            roll.layer = gameObject.layer;
+            creditsRoll = roll.GetComponent<TextMeshProUGUI>();
+            var r = creditsRoll.rectTransform;
+            r.SetParent(creditsViewport, false);
+            r.anchorMin = new Vector2(0, 1); r.anchorMax = new Vector2(1, 1); r.pivot = new Vector2(.5f, 1);
+            creditsRoll.font = GameFont.Tmp;
+            creditsRoll.fontSize = 30;
+            creditsRoll.lineSpacing = 12;
+            creditsRoll.alignment = TextAlignmentOptions.Top;
+            creditsRoll.color = new Color(.9f, .94f, 1f);
+            creditsRoll.raycastTarget = false;
+            creditsRoll.richText = true;
+        }
+        creditsRoll.text = Credits;
+        creditsViewport.gameObject.SetActive(true);
+        StartCoroutine(RollCredits());
         creditsExitButton.gameObject.SetActive(true);
         creditsExitButton.Select();
+    }
+
+    // 크레딧이 아래에서 올라와, 끝까지 보이면 멈춘다
+    private System.Collections.IEnumerator RollCredits()
+    {
+        var r = creditsRoll.rectTransform;
+        yield return null;
+        float viewH = creditsViewport.rect.height;
+        float textH = creditsRoll.preferredHeight;
+        r.sizeDelta = new Vector2(0, textH);
+        float y = -viewH, end = Mathf.Max(0f, textH - viewH);
+        while (creditsRoll != null && CreditsVisible && y < end)
+        {
+            y = Mathf.Min(end, y + 70f * Time.unscaledDeltaTime);
+            r.anchoredPosition = new Vector2(0, y);
+            yield return null;
+        }
     }
 
     private void ExitCredits()

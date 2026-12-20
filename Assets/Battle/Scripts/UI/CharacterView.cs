@@ -111,9 +111,20 @@ namespace BattleSystem
                 StatusIconView.Create(root, font, EffectType.AttackUp),
                 StatusIconView.Create(root, font, EffectType.AttackDown),
                 StatusIconView.Create(root, font, EffectType.Stun),
-                StatusIconView.Create(root, font, EffectType.DamageOverTime)
+                StatusIconView.Create(root, font, EffectType.DamageOverTime),
+                StatusIconView.Create(root, font, EffectType.Taunt)
             };
             return view;
+        }
+
+        // 예전에 만든 프리팹에는 도발 아이콘이 없어서 실행 중에 하나 붙인다
+        private void EnsureTauntIcon()
+        {
+            if (statusIcons == null || nameLabel == null) return;
+            foreach (var icon in statusIcons) if (icon != null && icon.Type == EffectType.Taunt) return;
+            var added = StatusIconView.Create(transform, nameLabel.font, EffectType.Taunt);
+            var list = new System.Collections.Generic.List<StatusIconView>(statusIcons) { added };
+            statusIcons = list.ToArray();
         }
 
         private static void AddOutline(Text label)
@@ -177,6 +188,13 @@ namespace BattleSystem
             int hollowStacks = unit.IsAlive && BattleLoadout.Current != null ? BattleLoadout.Current.HollowStacks(unit) : 0;
             if (hollowStacks > 0) stateLabel.text = (stateLabel.text.Length > 0 ? stateLabel.text + " · " : "") + $"허식 {hollowStacks}/{BattleLoadout.HollowExecute}";
             stateLabel.color = UiFactory.Red;
+            bool taunting = false, gazed = false;
+            if (unit.IsAlive)
+                foreach (var st in unit.Statuses)
+                    if (st.RemainingTurns > 0) { taunting |= st.Type == EffectType.Taunt; gazed |= st.IsGaze; }
+            if (taunting) stateLabel.text = (stateLabel.text.Length > 0 ? stateLabel.text + " · " : "") + "도발 중";
+            if (gazed) stateLabel.text = (stateLabel.text.Length > 0 ? stateLabel.text + " · " : "") + "꽈리의 시선";
+            EnsureTauntIcon();
             if (statusIcons != null)
             {
                 var visible = new System.Collections.Generic.List<StatusIconView>();

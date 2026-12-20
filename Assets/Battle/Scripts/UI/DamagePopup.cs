@@ -24,7 +24,7 @@ namespace BattleSystem
             {
                 case FeedbackKind.Heal: caption = "+" + feedback.Amount; color = UiFactory.Green; break;
                 case FeedbackKind.Shield: caption = "방어막 +" + feedback.Amount; color = UiFactory.Cyan; break;
-                case FeedbackKind.ShieldAbsorb: caption = "흡수 " + feedback.Amount; color = UiFactory.Cyan; break;
+                case FeedbackKind.ShieldAbsorb: caption = "방어막 -" + feedback.Amount; color = UiFactory.Cyan; break;
                 case FeedbackKind.Buff: caption = "강화"; color = UiFactory.Amber; break;
                 case FeedbackKind.Debuff: caption = "상태 효과"; color = UiFactory.Amber; break;
                 case FeedbackKind.DamageOverTime: caption = "-" + feedback.Amount; color = new Color32(255, 68, 68, 255); break;

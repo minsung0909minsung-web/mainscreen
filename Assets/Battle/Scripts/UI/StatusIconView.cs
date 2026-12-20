@@ -18,6 +18,7 @@ namespace BattleSystem
         private bool hovered;
 
         public RectTransform Rect => (RectTransform)transform;
+        public EffectType Type => type;
 
         public static StatusIconView Create(Transform parent, Font font, EffectType kind)
         {

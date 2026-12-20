@@ -924,6 +924,13 @@ public static class MainMenuVerification
         Require(yeon.skill1.effects.Any(e => e.type == BattleSystem.EffectType.Heal && e.amount == 18), "연지화 회복량이 18이 아닙니다");
         Require(turtle.skill2.effects.Any(e => e.type == BattleSystem.EffectType.Shield && e.amount == 30), "토드 보호막이 30이 아닙니다");
         Require(turtle.skill2.effects.Any(e => e.type == BattleSystem.EffectType.Taunt && e.target == BattleSystem.EffectTarget.Caster && e.durationTurns == 1), "토드 2스킬에 도발 1턴이 없습니다");
+        foreach (var gazeSkill in new[] { "Kkwari_1", "Kkwari_2", "Kkwari_3", "Kkwari_4", "GiantKkwari_1" })
+        {
+            var gs = AssetDatabase.LoadAssetAtPath<BattleSystem.SkillData>("Assets/Battle/Data/Skills/" + gazeSkill + ".asset");
+            Require(gs != null && gs.effects.Count(e => e.type == BattleSystem.EffectType.AttackDown && e.amount == 20 && e.durationTurns == 1) == 1, "꽈리 시선(공격력 20% 감소 1턴)이 없습니다: " + gazeSkill);
+        }
+        var roarSkill = AssetDatabase.LoadAssetAtPath<BattleSystem.SkillData>("Assets/Battle/Data/Skills/Dragon_2.asset");
+        Require(roarSkill != null && roarSkill.sound != null && roarSkill.sound.name == "Dragon_Roar", "용 로어 효과음이 연결되지 않았습니다");
         // 층별 적
         bool f1Kkwari = false, f2Rat = false, f3Kkwari = false, f3Rat = false;
         for (int i = 0; i < 200; i++)

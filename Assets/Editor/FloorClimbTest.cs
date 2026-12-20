@@ -192,6 +192,7 @@ public static class FloorClimbTest
                 state = 1; return;
             case 4:
                 if (!M.CreditsVisible) return;
+                if (!M.CreditsText.Contains("Team Prompt") || !M.CreditsText.Contains("노도균")) throw new Exception("크레딧 명단이 비어 있습니다");
                 if (SessionState.GetBool(CaptureScreenshots, false) && capturedFloors.Count != 3) throw new Exception("층별 전투 사진이 모두 저장되지 않았습니다");
                 M.HandleEscape();
                 if (menu.Current != MainMenuScreen.MenuPage.Main) throw new Exception("크레딧에서 메인으로 돌아가지 못했습니다");

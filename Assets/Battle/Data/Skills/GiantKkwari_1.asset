@@ -64,6 +64,10 @@ MonoBehaviour:
     target: 0
     amount: 26
     durationTurns: 1
+  - type: 4
+    target: 0
+    amount: 20
+    durationTurns: 1
   sound: {fileID: 8300000, guid: 4317f9f5e652e5d45a32503fe8acedcd, type: 3}
   soundVolume: 0.8
   effectStartSound: {fileID: 8300000, guid: bbcd459ffdfddd34eb6cc1a933b959ac, type: 3}

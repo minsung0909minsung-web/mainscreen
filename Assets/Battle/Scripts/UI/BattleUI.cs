@@ -29,6 +29,7 @@ namespace BattleSystem
         private readonly Dictionary<CharacterUnit, Image> timelineProjectiles = new Dictionary<CharacterUnit, Image>();
         private readonly Dictionary<CharacterUnit, Vector3> projectileOrigins = new Dictionary<CharacterUnit, Vector3>();
         private readonly Dictionary<CharacterUnit, int> pendingDamage = new Dictionary<CharacterUnit, int>();
+        private readonly Dictionary<CharacterUnit, int> pendingShield = new Dictionary<CharacterUnit, int>(); // 방어막이 흡수한 양
         private PixelImpactFrames impactFrames;
         public float PresentationDeltaTime => manager != null ? manager.PresentationDeltaTime : Time.deltaTime;
 
@@ -1136,6 +1137,7 @@ namespace BattleSystem
             ClearTimelineEffects();
             ResetMergeAnimations();
             pendingDamage.Clear();
+            pendingShield.Clear();
             shakeElapsed = shakeSeconds;
             shakeStrength = 0f;
             ResetFieldMotion();
@@ -1346,14 +1348,17 @@ namespace BattleSystem
             if (damaging)
             {
                 // 방어막과 HP를 동시에 맞혔을 때 한 숫자/한 타격 연출로 합칩니다.
-                if (!pendingDamage.TryGetValue(feedback.Target, out int previous))
+                bool absorbed = feedback.Kind == FeedbackKind.ShieldAbsorb;
+                var bucket = absorbed ? pendingShield : pendingDamage;
+                if (!pendingDamage.ContainsKey(feedback.Target) && !pendingShield.ContainsKey(feedback.Target))
                 {
                     view.PlayHit();
                     StartCoroutine(PlayPixelImpact(view.VisualCenterWorld));
                     shakeElapsed = 0f;
                     shakeStrength = Mathf.Max(shakeStrength, shakePixels);
                 }
-                pendingDamage[feedback.Target] = previous + feedback.Amount;
+                bucket.TryGetValue(feedback.Target, out int previous);
+                bucket[feedback.Target] = previous + feedback.Amount;
                 return;
             }
             SpawnFeedbackPopup(view, feedback, false);
@@ -1397,6 +1402,13 @@ namespace BattleSystem
                     SpawnFeedbackPopup(view, new CombatFeedback(hit.Key, FeedbackKind.Damage, hit.Value), true);
             }
             pendingDamage.Clear();
+            foreach (var hit in pendingShield)
+            {
+                CharacterView view = FindCharacterView(hit.Key);
+                if (view != null)
+                    SpawnFeedbackPopup(view, new CombatFeedback(hit.Key, FeedbackKind.ShieldAbsorb, hit.Value), false);
+            }
+            pendingShield.Clear();
 
             if (fieldRoot == null || manager.IsPaused) return;
 
