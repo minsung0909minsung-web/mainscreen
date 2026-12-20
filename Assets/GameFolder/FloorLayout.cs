@@ -27,6 +27,9 @@ public class FloorRoom
 [CreateAssetMenu(menuName = "Game/Floor Layout")]
 public class FloorLayout : ScriptableObject
 {
+    [Tooltip("변형 번호(0 = 그려진 원본). FloorArtParser가 뒤집기·특수방 섞기·가구 배치로 만든다.")]
+    public int variant;
+    public string id;
     public int floor = 1;
     [Tooltip("그림 크기(SVG 픽셀)")]
     public Vector2 artSize = new Vector2(1460, 670);

@@ -1,0 +1,46 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 3f8818b1b5ac27b40aabb90a8a94a2e4, type: 3}
+  m_Name: ChaIseol
+  m_EditorClassIdentifier: Assembly-CSharp::BattleSystem.CharacterData
+  displayName: "\uCC28\uC774\uC124"
+  role: "\uACF5\uACA9\uD615"
+  maxHealth: 115
+  battleSprite: {fileID: 21300000, guid: fbdff895eeca3504994eb3683ec11c10, type: 3}
+  portraitSprite: {fileID: 21300000, guid: fbdff895eeca3504994eb3683ec11c10, type: 3}
+  idleMotion:
+    frames:
+    - {fileID: 21300000, guid: fbdff895eeca3504994eb3683ec11c10, type: 3}
+    - {fileID: 21300000, guid: 52bbc0935f7d7cd44a46db9dc2190d14, type: 3}
+    - {fileID: 21300000, guid: 7c0af961c431daf469db4a53afa52387, type: 3}
+    - {fileID: 21300000, guid: 0e41a8f3913ae7847a6c3af74e70dd1c, type: 3}
+    - {fileID: 21300000, guid: 3ca5c6e38fab64a4ba4d20189bcba734, type: 3}
+    - {fileID: 21300000, guid: 377978d26a1475b4faf39569d9891259, type: 3}
+    secondsPerFrame: 0.15
+  hitMotion:
+    frames:
+    - {fileID: 21300000, guid: 147f7667bfd7ac4448ce17b56a0ecd91, type: 3}
+    - {fileID: 21300000, guid: 43a0d7c144501374da49d0bdb37ae815, type: 3}
+    - {fileID: 21300000, guid: 93385f5fba8b3744e92ed29e57814142, type: 3}
+    - {fileID: 21300000, guid: b7278a4c7b3218d4bab7fe2118a1e9ef, type: 3}
+    - {fileID: 21300000, guid: 47e1fb699a6b7da4c9e3b0c8072d9f80, type: 3}
+    secondsPerFrame: 0.1
+  poseAnchor: {x: 0.4688, y: 0.7109}
+  idleHeightFraction: 0.4922
+  displayBodyScale: 0.86
+  skill1: {fileID: 11400000, guid: 04b6f518303e4ce4095a279dc4275550, type: 2}
+  skill2: {fileID: 11400000, guid: 9875c52e366be364ba5ae1f8a947af62, type: 2}
+  skill3: {fileID: 11400000, guid: 0aa84533df84f0542bc9d457c1ad54ed, type: 2}
+  ultimateSkill: {fileID: 11400000, guid: 2d3c822bf270fd14a8116351b76712e7, type: 2}
+  enemyHealSkill: {fileID: 0}
+  enemyHealHealthFraction: 0.4
+  enemyHealMaxUses: 0

@@ -1,0 +1,481 @@
+fileFormatVersion: 2
+guid: b91f0dba036bcc8499367a1b892b40be
+TextureImporter:
+  internalIDToNameTable:
+  - first:
+      213: -5574721298270745364
+    second: pixel-art-frame-012_0
+  - first:
+      213: -6256518134793525928
+    second: pixel-art-frame-012_1
+  - first:
+      213: -4294635305991874215
+    second: pixel-art-frame-012_2
+  - first:
+      213: -60259416274139523
+    second: pixel-art-frame-012_3
+  - first:
+      213: -2922635290136831437
+    second: pixel-art-frame-012_4
+  - first:
+      213: 6272920497465065465
+    second: pixel-art-frame-012_5
+  - first:
+      213: 1088570274014416339
+    second: pixel-art-frame-012_6
+  - first:
+      213: 2946595938564517589
+    second: pixel-art-frame-012_7
+  - first:
+      213: 6914337329647140165
+    second: pixel-art-frame-012_8
+  - first:
+      213: 1608718419845824405
+    second: pixel-art-frame-012_9
+  - first:
+      213: -8350587457721812251
+    second: pixel-art-frame-012_10
+  - first:
+      213: -5965800309417717407
+    second: pixel-art-frame-012_11
+  - first:
+      213: 4438287574206467335
+    second: pixel-art-frame-012_12
+  - first:
+      213: 7793930893867135872
+    second: pixel-art-frame-012_13
+  externalObjects: {}
+  serializedVersion: 13
+  mipmaps:
+    mipMapMode: 0
+    enableMipMap: 0
+    sRGBTexture: 1
+    linearTexture: 0
+    fadeOut: 0
+    borderMipMap: 0
+    mipMapsPreserveCoverage: 0
+    alphaTestReferenceValue: 0.5
+    mipMapFadeDistanceStart: 1
+    mipMapFadeDistanceEnd: 3
+  bumpmap:
+    convertToNormalMap: 0
+    externalNormalMap: 0
+    heightScale: 0.25
+    normalMapFilter: 0
+    flipGreenChannel: 0
+  isReadable: 0
+  streamingMipmaps: 0
+  streamingMipmapsPriority: 0
+  vTOnly: 0
+  ignoreMipmapLimit: 0
+  grayScaleToAlpha: 0
+  generateCubemap: 6
+  cubemapConvolution: 0
+  seamlessCubemap: 0
+  textureFormat: 1
+  maxTextureSize: 2048
+  textureSettings:
+    serializedVersion: 2
+    filterMode: 0
+    aniso: 1
+    mipBias: 0
+    wrapU: 1
+    wrapV: 1
+    wrapW: 1
+  nPOTScale: 0
+  lightmap: 0
+  compressionQuality: 50
+  spriteMode: 1
+  spriteExtrude: 1
+  spriteMeshType: 0
+  alignment: 0
+  spritePivot: {x: 0.5, y: 0.5}
+  spritePixelsToUnits: 32
+  spriteBorder: {x: 0, y: 0, z: 0, w: 0}
+  spriteGenerateFallbackPhysicsShape: 1
+  alphaUsage: 1
+  alphaIsTransparency: 1
+  spriteTessellationDetail: -1
+  textureType: 8
+  textureShape: 1
+  singleChannelComponent: 0
+  flipbookRows: 1
+  flipbookColumns: 1
+  maxTextureSizeSet: 0
+  compressionQualitySet: 0
+  textureFormatSet: 0
+  ignorePngGamma: 0
+  applyGammaDecoding: 0
+  swizzle: 50462976
+  cookieLightType: 0
+  platformSettings:
+  - serializedVersion: 4
+    buildTarget: DefaultTexturePlatform
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 0
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: Standalone
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  spriteSheet:
+    serializedVersion: 2
+    sprites:
+    - serializedVersion: 2
+      name: pixel-art-frame-012_0
+      rect:
+        serializedVersion: 2
+        x: 367
+        y: 983
+        width: 6
+        height: 14
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: cec84cee38c92a2b0800000000000000
+      internalID: -5574721298270745364
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: pixel-art-frame-012_1
+      rect:
+        serializedVersion: 2
+        x: 219
+        y: 839
+        width: 118
+        height: 118
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 855a7d4a7e16c29a0800000000000000
+      internalID: -6256518134793525928
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: pixel-art-frame-012_2
+      rect:
+        serializedVersion: 2
+        x: 371
+        y: 955
+        width: 6
+        height: 6
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 959d08271f36664c0800000000000000
+      internalID: -4294635305991874215
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: pixel-art-frame-012_3
+      rect:
+        serializedVersion: 2
+        x: 191
+        y: 823
+        width: 78
+        height: 10
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: d768b92516ae92ff0800000000000000
+      internalID: -60259416274139523
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: pixel-art-frame-012_4
+      rect:
+        serializedVersion: 2
+        x: 307
+        y: 187
+        width: 622
+        height: 766
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 33a9f5b30b6b077d0800000000000000
+      internalID: -2922635290136831437
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: pixel-art-frame-012_5
+      rect:
+        serializedVersion: 2
+        x: 123
+        y: 811
+        width: 10
+        height: 6
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 9fffba305f3ed0750800000000000000
+      internalID: 6272920497465065465
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: pixel-art-frame-012_6
+      rect:
+        serializedVersion: 2
+        x: 139
+        y: 815
+        width: 10
+        height: 6
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 3ddcdaf85e06b1f00800000000000000
+      internalID: 1088570274014416339
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: pixel-art-frame-012_7
+      rect:
+        serializedVersion: 2
+        x: 75
+        y: 787
+        width: 22
+        height: 18
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 5de2fb6f46964e820800000000000000
+      internalID: 2946595938564517589
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: pixel-art-frame-012_8
+      rect:
+        serializedVersion: 2
+        x: 87
+        y: 771
+        width: 10
+        height: 6
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 54d37d6ea29a4ff50800000000000000
+      internalID: 6914337329647140165
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: pixel-art-frame-012_9
+      rect:
+        serializedVersion: 2
+        x: 99
+        y: 759
+        width: 34
+        height: 14
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 59fb98621e0535610800000000000000
+      internalID: 1608718419845824405
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: pixel-art-frame-012_10
+      rect:
+        serializedVersion: 2
+        x: 139
+        y: 755
+        width: 22
+        height: 6
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 5eab8a453f0cc1c80800000000000000
+      internalID: -8350587457721812251
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: pixel-art-frame-012_11
+      rect:
+        serializedVersion: 2
+        x: 163
+        y: 751
+        width: 10
+        height: 6
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 161dd3c0a38353da0800000000000000
+      internalID: -5965800309417717407
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: pixel-art-frame-012_12
+      rect:
+        serializedVersion: 2
+        x: 231
+        y: 743
+        width: 14
+        height: 6
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 70d4b9f9807f79d30800000000000000
+      internalID: 4438287574206467335
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: pixel-art-frame-012_13
+      rect:
+        serializedVersion: 2
+        x: 255
+        y: 743
+        width: 42
+        height: 6
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 083b4ec9ada992c60800000000000000
+      internalID: 7793930893867135872
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    outline: []
+    customData: 
+    physicsShape: []
+    bones: []
+    spriteID: 5e97eb03825dee720800000000000000
+    internalID: 0
+    vertices: []
+    indices: 
+    edges: []
+    weights: []
+    secondaryTextures: []
+    spriteCustomMetadata:
+      entries: []
+    nameFileIdTable:
+      pixel-art-frame-012_0: -5574721298270745364
+      pixel-art-frame-012_1: -6256518134793525928
+      pixel-art-frame-012_10: -8350587457721812251
+      pixel-art-frame-012_11: -5965800309417717407
+      pixel-art-frame-012_12: 4438287574206467335
+      pixel-art-frame-012_13: 7793930893867135872
+      pixel-art-frame-012_2: -4294635305991874215
+      pixel-art-frame-012_3: -60259416274139523
+      pixel-art-frame-012_4: -2922635290136831437
+      pixel-art-frame-012_5: 6272920497465065465
+      pixel-art-frame-012_6: 1088570274014416339
+      pixel-art-frame-012_7: 2946595938564517589
+      pixel-art-frame-012_8: 6914337329647140165
+      pixel-art-frame-012_9: 1608718419845824405
+  mipmapLimitGroupName: 
+  pSDRemoveMatte: 0
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 

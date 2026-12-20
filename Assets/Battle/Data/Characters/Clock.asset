@@ -1,0 +1,45 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 3f8818b1b5ac27b40aabb90a8a94a2e4, type: 3}
+  m_Name: Clock
+  m_EditorClassIdentifier: Assembly-CSharp::BattleSystem.CharacterData
+  displayName: "\uD2F0\uBA54\uB974"
+  role: "\uB514\uBC84\uD37C"
+  maxHealth: 110
+  battleSprite: {fileID: 21300000, guid: 342ddd0e65babfa4e996e95a1a4e747a, type: 3}
+  portraitSprite: {fileID: 21300000, guid: 342ddd0e65babfa4e996e95a1a4e747a, type: 3}
+  idleMotion:
+    frames:
+    - {fileID: 21300000, guid: 342ddd0e65babfa4e996e95a1a4e747a, type: 3}
+    - {fileID: 21300000, guid: 1b2d983293a7c9c44a179a76b4574f50, type: 3}
+    - {fileID: 21300000, guid: 6b2b133f8455587499e5f206ec871a82, type: 3}
+    - {fileID: 21300000, guid: c1fc8292d4c649148b271336b4199af1, type: 3}
+    - {fileID: 21300000, guid: e45327efc4a7be24f9aa36f25b568342, type: 3}
+    secondsPerFrame: 0.15
+  hitMotion:
+    frames:
+    - {fileID: 21300000, guid: e6f90d9be9747ba499f61144a2e9e10d, type: 3}
+    - {fileID: 21300000, guid: 7d3cd84c662c6e341ae92db5697e47c1, type: 3}
+    - {fileID: 21300000, guid: c9e210fc05af4e94bb94842742723317, type: 3}
+    - {fileID: 21300000, guid: 8bd5dac14b26bff4fa4b5ca674f51c5f, type: 3}
+    - {fileID: 21300000, guid: 91e935dd5172eee43bc6abac7ec71d88, type: 3}
+    secondsPerFrame: 0.1
+  poseAnchor: {x: 0.457, y: 0.7031}
+  idleHeightFraction: 0.5156
+  displayBodyScale: 0.87
+  skill1: {fileID: 11400000, guid: 39f5709d93aed394195d2671aad983bb, type: 2}
+  skill2: {fileID: 11400000, guid: 3a289226293fb6f47bdcb09f29912843, type: 2}
+  skill3: {fileID: 11400000, guid: b4a926ae23ff6fb49b8b414676f3fd00, type: 2}
+  ultimateSkill: {fileID: 11400000, guid: 051fde213b1d5b14ea00fd2add2514e9, type: 2}
+  enemyHealSkill: {fileID: 0}
+  enemyHealHealthFraction: 0.4
+  enemyHealMaxUses: 0

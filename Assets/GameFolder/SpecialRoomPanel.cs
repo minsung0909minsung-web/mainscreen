@@ -10,8 +10,8 @@ using UnityEngine.UI;
 //  - 약물방: 대원 한 명에게 약물 → 공격·방어·최대 체력 중 하나가 10~30% 오르거나(50%) 내린다(50%).
 //  - 휴게실: 모든 대원이 잃은 체력의 30% / 50% / 70%(무작위)를 회복한다. 빈사도 풀린다.
 //  - 통신실: 대원 한 명을 편성에 없는(해금된) 대원으로 교체한다. 방마다 한 명.
-//  - 도박장: 뒤집힌 카드 1, 2 중 하나를 고른다. 한쪽은 모든 대원 능력치 +50%, 다른 쪽은 대원 한 명이 빈사(전투에서 2턴 행동 불가). 어느 쪽인지는 모른다.
-//  - 시간과 공간의 방: 10분 동안 아무것도 못 한다(나가면 보상 없음). 버티면 무작위 아이템 하나.
+//  - 도박장: 뒤집힌 카드 1, 2 중 하나를 고른다. 한쪽은 모든 대원 능력치 +30%, 다른 쪽은 대원 한 명이 빈사(전투에서 2턴 행동 불가). 어느 쪽인지는 모른다.
+//  - 시간과 공간의 방: 10분 동안 아무것도 못 한다(나가면 보상 없음). 버티면 아이템 세 개 중 하나를 고른다.
 //  - 해킹당함: 들어가는 순간 화면이 깨지며 게임이 정말로 꺼진다.
 public class SpecialRoomPanel : MonoBehaviour
 {
@@ -35,7 +35,11 @@ public class SpecialRoomPanel : MonoBehaviour
     public bool IsOpen => root != null && root.activeSelf;
     public string Kind { get; private set; }
     /// <summary>시간과 공간의 방처럼 나갈 수 없는(또는 나가면 손해인) 상태</summary>
-    public bool Locked => Kind == "해킹당함";
+    public bool Locked => Kind == "해킹당함" || Choosing;
+    /// <summary>시간과 공간의 방 보상: 세 개 중 하나를 고르는 중(고르기 전에는 나갈 수 없다)</summary>
+    public bool Choosing => rewardChoices.Count > 0;
+    public IReadOnlyList<ItemData> RewardChoices => rewardChoices;
+    private readonly List<ItemData> rewardChoices = new List<ItemData>();
 
     private FloorMapScreen map;
     private int room;
@@ -67,7 +71,7 @@ public class SpecialRoomPanel : MonoBehaviour
     {
         map = owner; room = roomIndex; onUsed = used;
         Kind = KindOf(roomName);
-        picked.Clear(); timeLeft = -1; lastSecond = -1;
+        picked.Clear(); timeLeft = -1; lastSecond = -1; rewardChoices.Clear();
         root.SetActive(true);
         if (window != null) window.anchoredPosition = home;
         SetTimer(null);
@@ -304,7 +308,7 @@ public class SpecialRoomPanel : MonoBehaviour
 
     private void ShowGamble()
     {
-        Say("판돈 테이블 위에 카드 두 장이 엎어져 있다.\n한 장은 모든 대원의 능력치를 50% 올려 주고, 다른 한 장은 대원 한 명을 빈사로 만든다.\n어느 쪽이 어느 쪽인지는 모른다.", "그냥 나가기");
+        Say("판돈 테이블 위에 카드 두 장이 엎어져 있다.\n한 장은 모든 대원의 능력치를 30% 올려 주고, 다른 한 장은 대원 한 명을 빈사로 만든다.\n어느 쪽이 어느 쪽인지는 모른다.", "그냥 나가기");
         SetOptions(("1", () => Gamble(0), true), ("2", () => Gamble(1), true));
     }
 
@@ -315,8 +319,8 @@ public class SpecialRoomPanel : MonoBehaviour
         string text;
         if (win)
         {
-            foreach (var m in RunParty.Members) { m.attackBonus += .5f; m.defenseBonus += .5f; m.AddHpBonus(.5f); }
-            text = $"{choice + 1}번 카드: <color=#8cff9a>모든 대원의 능력치가 50% 올랐다!</color>";
+            foreach (var m in RunParty.Members) { m.attackBonus += .3f; m.defenseBonus += .3f; m.AddHpBonus(.3f); }
+            text = $"{choice + 1}번 카드: <color=#8cff9a>모든 대원의 능력치가 30% 올랐다!</color>";
             StartCoroutine(Later(.5f, GameSfx.Win));
         }
         else
@@ -334,7 +338,7 @@ public class SpecialRoomPanel : MonoBehaviour
 
     private void ShowTimeRoom()
     {
-        Say("벽의 타이머가 10:00을 가리키고 있다. 이곳에서 10분을 버티면 대가 없이 무언가를 얻는다고 한다.\n버티는 동안에는 아무것도 할 수 없다.", "나가기");
+        Say("벽의 타이머가 10:00을 가리키고 있다. 이곳에서 10분을 버티면 보상 배출기에서 아이템 세 개가 나오고, 그중 하나를 대가 없이 가질 수 있다고 한다.\n버티는 동안에는 아무것도 할 수 없다.", "나가기");
         SetOptions(("버티기 시작", StartWaiting, true));
         SetTimer(Format(map != null ? map.timeRoomSeconds : 600));
     }
@@ -353,17 +357,45 @@ public class SpecialRoomPanel : MonoBehaviour
         if (sec != lastSecond) { lastSecond = sec; SetTimer(Format(sec)); if (sec > 0) GameSfx.Clock(); }
         if (timeLeft > 0) return;
         timeLeft = -1;
-        var item = map != null ? map.RollItem() : null;
-        if (item != null) RunInventory.Add(item);
         SetTimer("00:00");
         GameSfx.Win();
-        if (item != null)
+        ShowRewardChoices();
+    }
+
+    // 10분을 버틴 보상: 서로 다른 아이템 세 개 중 하나 고르기
+    private void ShowRewardChoices()
+    {
+        rewardChoices.Clear();
+        for (int i = 0; i < 3 && map != null; i++)
         {
-            string color = ColorUtility.ToHtmlStringRGB(ItemData.RarityColor(item.rarity));
-            Say($"10분을 버텼다. 보상 배출기에서 무언가가 떨어졌다.\n<color=#{color}>{item.displayName}</color>  ({ItemData.RarityName(item.rarity)})\n{item.effect}", "나가기");
-            StartCoroutine(Later(.6f, () => GameSfx.ItemGet((int)item.rarity)));
+            var item = map.RollItem(rewardChoices.ToArray());
+            if (item == null) break;
+            rewardChoices.Add(item);
         }
-        else Say("10분을 버텼다. 하지만 보상 배출기는 비어 있었다.", "나가기");
+        if (rewardChoices.Count == 0) { Say("10분을 버텼다. 하지만 보상 배출기는 비어 있었다.", "나가기"); Used(); return; }
+        var lines = new List<string> { "10분을 버텼다. 보상 배출기에서 아이템이 나왔다. 하나만 가질 수 있다." };
+        var buttons = new List<(string, Action, bool)>();
+        for (int i = 0; i < rewardChoices.Count; i++)
+        {
+            var item = rewardChoices[i];
+            string color = ColorUtility.ToHtmlStringRGB(ItemData.RarityColor(item.rarity));
+            lines.Add($"<b>{i + 1}.</b> <color=#{color}>{item.displayName}</color>  ({ItemData.RarityName(item.rarity)})  <size=80%>{item.effect}</size>");
+            int k = i;
+            buttons.Add(($"{i + 1}. {item.displayName}", () => PickReward(k), true));
+        }
+        Say(string.Join("\n", lines), null); // 고르기 전에는 나갈 수 없다
+        SetOptions(buttons.ToArray());
+    }
+
+    public void PickReward(int index)
+    {
+        if (index < 0 || index >= rewardChoices.Count) return;
+        var item = rewardChoices[index];
+        rewardChoices.Clear();
+        RunInventory.Add(item);
+        string color = ColorUtility.ToHtmlStringRGB(ItemData.RarityColor(item.rarity));
+        Say($"<color=#{color}>{item.displayName}</color>을(를) 챙겼다.  ({ItemData.RarityName(item.rarity)})\n{item.effect}", "나가기");
+        StartCoroutine(Later(.2f, () => GameSfx.ItemGet((int)item.rarity)));
         Used();
     }
 

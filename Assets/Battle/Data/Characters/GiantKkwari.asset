@@ -1,0 +1,44 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 3f8818b1b5ac27b40aabb90a8a94a2e4, type: 3}
+  m_Name: GiantKkwari
+  m_EditorClassIdentifier: Assembly-CSharp::BattleSystem.CharacterData
+  displayName: "\uAC70\uB300 \uAF48\uB9AC"
+  role: "2\uCE35 \uBCF4\uC2A4"
+  maxHealth: 320
+  battleSprite: {fileID: 21300000, guid: ae924150c8c04714d80a9e853ddb7857, type: 3}
+  portraitSprite: {fileID: 21300000, guid: ae924150c8c04714d80a9e853ddb7857, type: 3}
+  idleMotion:
+    frames:
+    - {fileID: 21300000, guid: ae924150c8c04714d80a9e853ddb7857, type: 3}
+    - {fileID: 21300000, guid: 79e061bd41e43dd4fb08233390e062b1, type: 3}
+    - {fileID: 21300000, guid: 5c0655281f9a4d34c8659abbe847f9f0, type: 3}
+    - {fileID: 21300000, guid: 137490f7123806e49835fd11110bfb38, type: 3}
+    secondsPerFrame: 0.15
+  hitMotion:
+    frames: []
+    secondsPerFrame: 0.1
+  poseAnchor: {x: 0.4141, y: 0.7656}
+  idleHeightFraction: 0.6719
+  displayBodyScale: 1.75
+  battlePositionOffset: {x: 0, y: 0}
+  hudLift: 120
+  skill1: {fileID: 11400000, guid: 53153d9c7f872584f8204547106b38c6, type: 2}
+  skill2: {fileID: 11400000, guid: 8715a50459e977e42b94dbbbeb5a73d9, type: 2}
+  skill3: {fileID: 11400000, guid: b64432472e79b2b4dac8d94675b07d96, type: 2}
+  ultimateSkill: {fileID: 11400000, guid: 1dedee29bd0732f4d925c2ffd66eabe8, type: 2}
+  enemyActionsDisabled: 0
+  isBoss: 1
+  dragonPlumArrow: {fileID: 0}
+  enemyHealSkill: {fileID: 0}
+  enemyHealHealthFraction: 0.4
+  enemyHealMaxUses: 0

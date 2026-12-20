@@ -20,6 +20,8 @@ public static class CrewPalette
 [RequireComponent(typeof(CanvasRenderer))]
 public sealed class CrewDisplay : MaskableGraphic
 {
+    [Tooltip("파란 CRT 화면(캐릭터 관리 창)에 맞춘 색")]
+    public bool crt;
     protected override void OnPopulateMesh(VertexHelper mesh)
     {
         mesh.Clear();
@@ -34,8 +36,9 @@ public sealed class CrewDisplay : MaskableGraphic
             mesh.AddTriangle(n,n+1,n+2);
             mesh.AddTriangle(n,n+2,n+3);
         }
-        Strip(r.xMin,r.yMin,r.width,r.height,new Color32(16,24,29,255),new Color32(41,63,67,255));
-        Color32 tick = new Color32(156,204,193,90);
+        if (crt) Strip(r.xMin,r.yMin,r.width,r.height,new Color32(2,8,52,235),new Color32(14,34,128,235));
+        else Strip(r.xMin,r.yMin,r.width,r.height,new Color32(16,24,29,255),new Color32(41,63,67,255));
+        Color32 tick = crt ? new Color32(190,205,255,90) : new Color32(156,204,193,90);
         for(int i=1;i<16;i++)
         {
             float w = i%4 == 0 ? 14 : 6;

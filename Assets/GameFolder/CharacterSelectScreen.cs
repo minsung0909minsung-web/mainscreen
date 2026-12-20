@@ -207,7 +207,7 @@ public class CharacterSelectScreen : MonoBehaviour
             if (data == null) continue;
             card.nameText.text = data.displayName;
             card.roleText.text = data.role;
-            card.statsText.text = $"HP {data.maxHp}   ATK {data.attack}   DEF {data.defense}";
+            card.statsText.text = $"체력 {data.maxHp}   방어력 {data.defense}%";
             card.descriptionText.text = data.description;
         }
 

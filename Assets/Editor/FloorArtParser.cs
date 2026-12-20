@@ -31,8 +31,20 @@ public static class FloorArtParser
     private static readonly HashSet<int> DoorColors = new HashSet<int> { 0x839393, 0xc2cebd, 0x222c31 };
     public static bool Exists(int floor) => File.Exists($"{Folder}/Map-{floor}.svg");
 
-    public static void Fill(FloorLayout layout, int floor)
+    // 층 변형: 그려진 배치도 5장에서 층을 더 만든다.
+    //  - 위아래 뒤집기(입구는 그대로 왼쪽), 특수방 종류 섞기, 가구 배치·계단 위치 바꾸기
+    //  variant 0 = 원본 그대로
+    public const int VariantsPerFloor = 5;
+    private const int FlipAxis = 671; // 격자(35~635) 기준 뒤집기: 벽이 벽 자리로 그대로 옮겨진다(y' = 671 - y - h)
+
+    public static void Fill(FloorLayout layout, int floor) => Fill(layout, floor, 0);
+
+    public static void Fill(FloorLayout layout, int floor, int variant)
     {
+        bool flip = variant % 2 == 1;
+        string id = variant == 0 ? floor.ToString() : $"{floor}-{(char)('A' + variant)}";
+        var vr = new System.Random(floor * 7919 + variant * 104729);
+        int FY(int y, int h) => flip ? FlipAxis - y - h : y;
         string svg = File.ReadAllText($"{Folder}/Map-{floor}.svg");
         var vb = ViewBoxRx.Match(svg);
         int width = Mathf.RoundToInt(F(vb.Groups[3].Value)), height = Mathf.RoundToInt(F(vb.Groups[4].Value));
@@ -53,12 +65,13 @@ public static class FloorArtParser
             {
                 var r = RectRx.Match(m.Value);
                 if (!r.Success || !r.Groups[5].Success) continue;
-                entries.Add((true, I(r.Groups[1].Value), I(r.Groups[2].Value), I(r.Groups[3].Value), I(r.Groups[4].Value), Hex(r.Groups[5].Value)));
+                int ry = I(r.Groups[2].Value), rh = I(r.Groups[4].Value);
+                entries.Add((true, I(r.Groups[1].Value), FY(ry, rh), I(r.Groups[3].Value), rh, Hex(r.Groups[5].Value)));
             }
             else
             {
                 var e = EllipseRx.Match(m.Value);
-                if (e.Success) entries.Add((false, I(e.Groups[1].Value), I(e.Groups[2].Value), I(e.Groups[3].Value), I(e.Groups[4].Value), 0));
+                if (e.Success) entries.Add((false, I(e.Groups[1].Value), FY(I(e.Groups[2].Value), 0), I(e.Groups[3].Value), I(e.Groups[4].Value), 0));
             }
         }
         int lastTile = entries.FindLastIndex(e => e.rect && e.w == 25 && e.h == 25);
@@ -84,6 +97,13 @@ public static class FloorArtParser
         var cells = new int[Rows, Columns];
         for (int r = 0; r < Rows; r++) for (int c = 0; c < Columns; c++) cells[r, c] = -1;
         var rooms = new List<FloorRoom>();
+        // 특수방 종류 섞기(변형 2 이상): 특수방 자리는 그대로, 그 자리의 방 종류만 바꾼다
+        var specialNames = Directory.GetFiles($"{Folder}/Map-{floor}-Rooms", "*.svg").Select(Path.GetFileNameWithoutExtension)
+            .Where(n => n != "시작방" && !n.StartsWith("일반방")).OrderBy(n => n, System.StringComparer.Ordinal).ToList();
+        var shuffled = new List<string>(specialNames);
+        if (variant >= 2) for (int i = shuffled.Count - 1; i > 0; i--) { int j = vr.Next(i + 1); (shuffled[i], shuffled[j]) = (shuffled[j], shuffled[i]); }
+        var rename = new Dictionary<string, string>();
+        for (int i = 0; i < specialNames.Count; i++) rename[specialNames[i]] = shuffled[i];
         foreach (var file in Directory.GetFiles($"{Folder}/Map-{floor}-Rooms", "*.svg").OrderBy(f => f, System.StringComparer.Ordinal))
         {
             string name = Path.GetFileNameWithoutExtension(file);
@@ -92,10 +112,11 @@ public static class FloorArtParser
             if (!clip.Success) { Debug.LogWarning("방 칸을 찾지 못함: " + file); continue; }
             int index = rooms.Count;
             var kind = name == "시작방" ? FloorRoomKind.Start : name.StartsWith("일반방") ? FloorRoomKind.Combat : FloorRoomKind.Special;
-            rooms.Add(new FloorRoom { name = kind == FloorRoomKind.Start ? "입구" : kind == FloorRoomKind.Combat ? "전투방" : name, kind = kind });
+            rooms.Add(new FloorRoom { name = kind == FloorRoomKind.Start ? "입구" : kind == FloorRoomKind.Combat ? "전투방" : rename[name], kind = kind });
             foreach (Match r in RectRx.Matches(clip.Groups[1].Value))
             {
                 int c = Mathf.FloorToInt((F(r.Groups[1].Value) - GridOrigin.x + 4) / Cell), row = Mathf.FloorToInt((F(r.Groups[2].Value) - GridOrigin.y + 5) / Cell);
+                if (flip) row = Rows - 1 - row; // 칸 단위로 위아래를 뒤집는다
                 if (c >= 0 && c < Columns && row >= 0 && row < Rows) cells[row, c] = index;
             }
         }
@@ -156,12 +177,37 @@ public static class FloorArtParser
         var chars = new char[Rows * Columns];
         for (int r = 0; r < Rows; r++) for (int c = 0; c < Columns; c++) chars[r * Columns + c] = (char)('a' + cells[r, c]);
         layout.floor = floor;
+        layout.variant = variant;
+        layout.id = id;
         layout.columns = Columns; layout.rows = Rows; layout.gridOrigin = GridOrigin; layout.cellSize = Cell;
         layout.cells = new string(chars);
         layout.rooms = rooms.ToArray();
         layout.doors = doorPairs.ToArray();
         layout.doorPoints = doorPoints.ToArray();
         int start = rooms.FindIndex(x => x.kind == FloorRoomKind.Start);
+        // 해킹당함 방은 꼭 지나가야 하는 길목 방이면 안 된다(들어가면 게임이 꺼지므로, 그 방을 빼고도 입구에서 다른 모든 방에 갈 수 있어야 한다).
+        // 길목이면 길목이 아닌 다른 특수방과 자리를 바꾼다.
+        bool Chokepoint(int room)
+        {
+            var seen = new HashSet<int> { start }; var q = new Queue<int>(); q.Enqueue(start);
+            while (q.Count > 0) { int u = q.Dequeue(); for (int v = 0; v < rooms.Count; v++) if (v != room && !seen.Contains(v) && layout.Connected(u, v)) { seen.Add(v); q.Enqueue(v); } }
+            return seen.Count < rooms.Count - 1;
+        }
+        int hackedRoom = rooms.FindIndex(x => x.name == "해킹당함");
+        bool hackedSafe = hackedRoom < 0 || !Chokepoint(hackedRoom);
+        if (!hackedSafe)
+        {
+            int swap = Enumerable.Range(0, rooms.Count).Where(i => i != hackedRoom && rooms[i].kind == FloorRoomKind.Special && !Chokepoint(i)).DefaultIfEmpty(-1).First();
+            if (swap >= 0)
+            {
+                string other = rooms[swap].name;
+                rooms[swap].name = "해킹당함"; rooms[hackedRoom].name = other;
+                string kh = rename.First(kv => kv.Value == "해킹당함").Key, ko = rename.First(kv => kv.Value == other).Key;
+                rename[kh] = other; rename[ko] = "해킹당함";
+                hackedSafe = true;
+            }
+            else Debug.LogWarning($"{id}층: 해킹당함 방을 옮길 안전한 특수방이 없습니다.");
+        }
         layout.startCell = Enumerable.Range(0, Rows * Columns).Where(i => cells[i / Columns, i % Columns] == start).Select(i => new Vector2Int(i % Columns, i / Columns)).First();
         foreach (var cs in new[] { 3, 2, 4, 1, 5, 0 }) if (cells[cs, layout.startCell.x] == start) { layout.startCell = new Vector2Int(layout.startCell.x, cs); break; }
 
@@ -173,8 +219,10 @@ public static class FloorArtParser
             int u = queue.Dequeue();
             for (int v = 0; v < rooms.Count; v++) if (dist[v] < 0 && layout.Connected(u, v)) { dist[v] = dist[u] + 1; queue.Enqueue(v); }
         }
-        int stairsRoom = Enumerable.Range(0, rooms.Count).Where(i => rooms[i].kind == FloorRoomKind.Combat)
-            .OrderByDescending(i => dist[i]).ThenByDescending(i => cells.Cast<int>().Count(v => v == i)).First();
+        // 변형마다 가장 먼 전투방들 중 하나(원본은 가장 먼 방)
+        var stairsCandidates = Enumerable.Range(0, rooms.Count).Where(i => rooms[i].kind == FloorRoomKind.Combat)
+            .OrderByDescending(i => dist[i]).ThenByDescending(i => cells.Cast<int>().Count(v => v == i)).ToList();
+        int stairsRoom = stairsCandidates[variant == 0 ? 0 : vr.Next(Mathf.Min(3, stairsCandidates.Count - 1))];
         var floorColors = FloorColors(pixels, width, height, cells);
         Vector2 best = Vector2.zero; int bestBusy = int.MaxValue;
         for (int r = 0; r < Rows; r++)
@@ -191,7 +239,7 @@ public static class FloorArtParser
         DrawStairs(shapes, colors, Vector2Int.RoundToInt(best));
 
         // ---- 가구 ----
-        var props = FloorPropPlacer.Place(floor, rooms, cells, tile, width, height, passages, best);
+        var props = FloorPropPlacer.Place(floor + 10 * variant, rooms, cells, tile, width, height, passages, best);
         shapes.InsertRange(propInsert * 5, props.baked);
         colors.InsertRange(propInsert, props.bakedColors);
         layout.spots = props.spots.ToArray();
@@ -201,19 +249,19 @@ public static class FloorArtParser
         layout.art = shapes.ToArray();
         layout.artColors = colors.ToArray();
         var labels = TextRx.Matches(svg).Cast<Match>().ToArray();
-        layout.labelPoints = labels.Select(m => new Vector2(F(m.Groups[1].Value), F(m.Groups[2].Value) - 7)).ToArray();
-        layout.labels = labels.Select(m => System.Net.WebUtility.HtmlDecode(m.Groups[3].Value)).ToArray();
+        layout.labelPoints = labels.Select(m => new Vector2(F(m.Groups[1].Value), flip ? FlipAxis - (F(m.Groups[2].Value) - 7) : F(m.Groups[2].Value) - 7)).ToArray();
+        layout.labels = labels.Select(m => { var n = System.Net.WebUtility.HtmlDecode(m.Groups[3].Value); return rename.TryGetValue(n, out var to) ? to : n; }).ToArray();
 
-        WritePreview(floor, width, height, shapes, colors, props.spots);
+        WritePreview(id, width, height, shapes, colors, props.spots);
 
         // 모든 방에 갈 수 있는지
         int reach = dist.Count(d => d >= 0);
         if (reach != rooms.Count) Debug.LogWarning($"{floor}층: 입구에서 문으로 갈 수 없는 방이 {rooms.Count - reach}개 있습니다.");
-        Debug.Log($"FLOOR_ART {floor}F rooms={rooms.Count} doors={doorPairs.Count}(문짝 채움 {gaps.Count}) props={props.props} spots={props.spots.Count}({string.Join(", ", props.spots.GroupBy(s => s.name).Select(g => g.Key + " " + g.Count()))}) shapes={colors.Count} stairs={rooms[stairsRoom].name}#{stairsRoom} reach={reach}");
+        Debug.Log($"FLOOR_ART {id} rooms={rooms.Count} doors={doorPairs.Count}(문짝 채움 {gaps.Count}) props={props.props} spots={props.spots.Count}({string.Join(", ", props.spots.GroupBy(s => s.name).Select(g => g.Key + " " + g.Count()))}) shapes={colors.Count} stairs={rooms[stairsRoom].name}#{stairsRoom} reach={reach} hackedSafe={hackedSafe}");
     }
 
     // 확인용: 설치한 그림 전체(뒤질 가구 포함)를 Logs/FloorArt-N.svg로. 브라우저로 열어 보면 된다.
-    private static void WritePreview(int floor, int width, int height, List<int> shapes, List<Color32> colors, List<FloorSpot> spots)
+    private static void WritePreview(string floor, int width, int height, List<int> shapes, List<Color32> colors, List<FloorSpot> spots)
     {
         var sb = new System.Text.StringBuilder($"<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"{width}\" height=\"{height}\" viewBox=\"0 0 {width} {height}\" shape-rendering=\"crispEdges\">");
         void Add(int[] s, Color32[] c)

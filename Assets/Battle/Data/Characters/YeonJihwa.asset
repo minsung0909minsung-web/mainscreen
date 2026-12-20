@@ -1,0 +1,44 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 3f8818b1b5ac27b40aabb90a8a94a2e4, type: 3}
+  m_Name: YeonJihwa
+  m_EditorClassIdentifier: Assembly-CSharp::BattleSystem.CharacterData
+  displayName: "\uC5F0\uC9C0\uD654"
+  role: "\uD68C\uBCF5 / \uBC84\uD504"
+  maxHealth: 80
+  battleSprite: {fileID: 21300000, guid: ff059d2884eb73f4ab4bd125f37c41fb, type: 3}
+  portraitSprite: {fileID: 21300000, guid: ff059d2884eb73f4ab4bd125f37c41fb, type: 3}
+  idleMotion:
+    frames:
+    - {fileID: 21300000, guid: ff059d2884eb73f4ab4bd125f37c41fb, type: 3}
+    - {fileID: 21300000, guid: 02825947e2cff6e47a7a931da44522e2, type: 3}
+    - {fileID: 21300000, guid: 8676988b38d577544879996169451e01, type: 3}
+    - {fileID: 21300000, guid: 96662561d6e0c534f893cb13ed5aeb07, type: 3}
+    secondsPerFrame: 0.15
+  hitMotion:
+    frames:
+    - {fileID: 21300000, guid: d891f29e719d9e1439308e0c8c85cd14, type: 3}
+    - {fileID: 21300000, guid: 7798c8b2eaea0fb4eace811c4e0b2821, type: 3}
+    - {fileID: 21300000, guid: 4dd6ba09a765785448d19e4db3e947a9, type: 3}
+    - {fileID: 21300000, guid: cc8ae9210f2e71e4cbe2825099cb6c1a, type: 3}
+    - {fileID: 21300000, guid: 5ec07a1e037e7374eabb309ea1c4d2ab, type: 3}
+    secondsPerFrame: 0.1
+  poseAnchor: {x: 0.44, y: 0.81}
+  idleHeightFraction: 0.59
+  displayBodyScale: 0.87
+  skill1: {fileID: 11400000, guid: ca6d41c094fab6d43a16784203ef0c3f, type: 2}
+  skill2: {fileID: 11400000, guid: 7ee1a47c4b3de0b4fa41bd07350cb013, type: 2}
+  skill3: {fileID: 11400000, guid: 650b2491afe163445a97a4b3a6f0915e, type: 2}
+  ultimateSkill: {fileID: 11400000, guid: 60b7bdf53c0613240b9de299584d719c, type: 2}
+  enemyHealSkill: {fileID: 0}
+  enemyHealHealthFraction: 0.4
+  enemyHealMaxUses: 0

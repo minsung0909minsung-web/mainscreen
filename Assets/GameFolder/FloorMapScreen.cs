@@ -1,3 +1,4 @@
+using UnityEngine.InputSystem;
 using System;
 using System.Collections.Generic;
 using TMPro;
@@ -10,11 +11,19 @@ using UnityEngine.UI;
 //    갈 수 있는 방 = 다녀온 방, 또는 다녀온 방과 문으로 이어진 방(다녀온 방들을 거쳐 그 문으로 들어간다).
 //  - 들어간 방의 상자(X 표시 네모)를 누르면 아이템이 하나 나온다(상자마다 한 번).
 //  - 배경(방 바깥)을 누르면 다시 전체 보기로 돌아간다.
-//  - 큰 원 = 계단. 층마다 전투방 하나에 열쇠가 있고, 열쇠가 있어야 계단으로 다음 층에 올라간다(5층이 마지막).
+//  - 큰 원 = 계단. 열쇠로 다음 층에 올라간다. 현재는 3층까지 탐사할 수 있다.
 //  - Esc: 가운데 일시 정지 창(계속하기 / 설정 / 메인으로). MainMenuScreen이 HandleEscape()를 부른다.
 public class FloorMapScreen : MonoBehaviour
 {
+    public const int LastPlayableFloor = 3;
+    [Tooltip("만들어 둔 모든 층(그려진 배치도 5장 x 변형 5 = 25개). 출격할 때 이 중 floorsPerRun개를 무작위 순서로 고른다.")]
     public FloorLayout[] floors = new FloorLayout[0];
+    [Min(1)] public int floorsPerRun = 5;
+    private readonly List<FloorLayout> run = new List<FloorLayout>();
+    /// <summary>이번 판의 층 순서</summary>
+    public IReadOnlyList<FloorLayout> RunFloors => run;
+    public int RunLength => run.Count > 0 ? run.Count : Mathf.Min(floorsPerRun, floors.Length);
+    private bool fusedThisRun; // 한 판에 조합은 한 번만
     [Tooltip("테두리 그림(1500x824). 화면에 맞게 통째로 크기가 바뀐다.")]
     public RectTransform frame;
     public Vector2 frameSize = new Vector2(1500, 824);
@@ -37,10 +46,13 @@ public class FloorMapScreen : MonoBehaviour
     public CharacterData[] roster = new CharacterData[0];
     [Tooltip("시간과 공간의 방에서 버텨야 하는 시간(초)")]
     public float timeRoomSeconds = 600f;
+    [Header("자동 조합")]
+    [Tooltip("조합 재료(recipe)가 있는 아이템들. 재료를 모두 가지면 자동으로 합쳐진다.")]
+    public ItemData[] recipes = new ItemData[0];
     [Tooltip("아이템 등급 확률(커먼, 레어, 에픽, 레전더리)")]
-    public float[] rarityWeights = { 60, 28, 10, 2 };
+    public float[] rarityWeights = { 70, 20, 10, 0 }; // 커먼·레어·에픽·레전더리
     [Tooltip("층마다 뒤질 곳 중 아이템이 숨어 있는 비율")]
-    [Range(0, 1)] public float lootChance = .08f;
+    [Range(0, 1)] public float lootChance = .11f;
     public RectTransform marker;
     [Tooltip("방 바깥을 누르면 전체 보기로")]
     public Button backdrop;
@@ -67,6 +79,27 @@ public class FloorMapScreen : MonoBehaviour
     public GameObject pauseWindow;
     public TMP_Text pauseInfo;
     public Button resumeButton, settingsButton, mainMenuButton;
+    [Tooltip("일시 정지 창이 열릴 때의 CRT 효과(설정창과 같음)")]
+    public SettingsCrtTransition pauseTransition;
+    [Tooltip("전투 설정(Assets/Battle/Data/BattleSettings). 비어 있으면 전투방은 그냥 통과한다.")]
+    public BattleSystem.BattleSettings battleSettings;
+    /// <summary>검증용: 전투 없이 전투방을 통과</summary>
+    public static bool SkipBattles;
+    [Tooltip("전투에 들어갈 때 뜨는 '전투 개시' CRT 창")]
+    public GameObject battleIntro;
+    public SettingsCrtTransition battleIntroTransition;
+    public TMPro.TMP_Text battleIntroBody;
+    [Tooltip("왼쪽 위 층 표시")]
+    public TMPro.TMP_Text floorBadge, floorBadgeSub;
+    [Tooltip("전투 BGM")]
+    public AudioClip battleMusic;
+    /// <summary>'전투 개시' 창이 떠 있는 동안</summary>
+    public bool EnteringBattle { get; private set; }
+    /// <summary>파란구슬 확률(검증 때 1로 바꿔 확인)</summary>
+    public static float BlueOrbChance = .1f;
+    [Tooltip("일시 정지 창의 도감 버튼")]
+    public Button codexButton;
+    public event System.Action CodexRequested;
 
     [Header("Colors")]
     [Range(0, 1)] public float darkness = 1f;
@@ -101,9 +134,14 @@ public class FloorMapScreen : MonoBehaviour
     private float scale = 1, targetScale = 1;
     private Vector2 offset, targetOffset, lastSize;
     private bool wired;
+    private GameObject endingScreen;
+    private TMP_Text endingTitle;
+    private Button creditsExitButton;
 
     public int CurrentFloor => floorIndex + 1;
-    public FloorLayout Layout => floors.Length > 0 ? floors[floorIndex] : null;
+    public bool DevelopmentReached => CurrentFloor > LastPlayableFloor;
+    public bool CreditsVisible => creditsExitButton != null && creditsExitButton.gameObject.activeInHierarchy;
+    public FloorLayout Layout => DevelopmentReached ? null : run.Count > 0 ? run[Mathf.Clamp(floorIndex, 0, run.Count - 1)] : floors.Length > 0 ? floors[0] : null;
     public int CurrentRoom { get; private set; } = -1;
     public int FocusRoom { get; private set; } = -1;
     public int KeyRoom { get; private set; } = -1;
@@ -116,7 +154,11 @@ public class FloorMapScreen : MonoBehaviour
     public bool IsPaused => pauseWindow != null && pauseWindow.activeSelf;
     public bool SpecialOpen => special != null && special.IsOpen;
     /// <summary>일시 정지나 특수방 창이 떠 있어 배치도를 만질 수 없는 상태</summary>
-    public bool IsBusy => IsPaused || SpecialOpen;
+    public bool IsBusy => DevelopmentReached || IsPaused || SpecialOpen || Fusing || EnteringBattle || BattleBridge.InBattle;
+    /// <summary>조합 연출 중</summary>
+    public bool Fusing { get; private set; }
+    private FusionCinematic cinematic;
+    public FusionCinematic Cinematic => cinematic;
     private readonly HashSet<int> usedRooms = new HashSet<int>();
     private readonly List<(TMP_Text text, int room)> labelTexts = new List<(TMP_Text, int)>();
     public bool IsRoomUsed(int room) => usedRooms.Contains(room);
@@ -124,6 +166,9 @@ public class FloorMapScreen : MonoBehaviour
     public int LabelRoom(int index) => labelTexts[index].room;
     public int LabelCount => labelTexts.Count;
     public bool PopupVisible => popup != null && popup.gameObject.activeSelf;
+    private VisitGlitch visitGlitch;
+    public VisitGlitch VisitGlitchEffect => visitGlitch;
+    public bool IsHackedRoom(int room) => Layout != null && room >= 0 && room < Layout.rooms.Length && SpecialRoomPanel.KindOf(Layout.rooms[room].name) == "해킹당함";
     public bool VisitVisible => visitChip != null && visitChip.gameObject.activeSelf;
     public int VisitTarget => VisitVisible ? visitRoom : -1;
     public bool HasLoot(int spot) => loot.Contains(spot);
@@ -144,20 +189,47 @@ public class FloorMapScreen : MonoBehaviour
         if (visitButton != null) visitButton.onClick.AddListener(() => Visit(visitRoom));
         if (resumeButton != null) resumeButton.onClick.AddListener(() => { GameSfx.Press(); SetPaused(false); });
         if (settingsButton != null) settingsButton.onClick.AddListener(() => { GameSfx.Press(); OpenSettings(); });
+        if (codexButton != null) codexButton.onClick.AddListener(() => { GameSfx.Press(); CodexRequested?.Invoke(); });
         if (mainMenuButton != null) mainMenuButton.onClick.AddListener(() => { GameSfx.Press(); SetPaused(false); BackRequested?.Invoke(); });
     }
 
-    // 새 게임: 1층 입구부터
-    public void Begin()
+    // 새 게임: 1층 입구부터. order를 주면 그 층 순서로(검증용), 아니면 무작위로 고른다.
+    public void Begin() => Begin(null);
+
+    public void Begin(IList<FloorLayout> order)
     {
         Wire();
         floorIndex = 0;
+        if (endingScreen != null) endingScreen.SetActive(false);
+        if (order != null) { run.Clear(); run.AddRange(order); } else PickRunFloors();
+        fusedThisRun = false;
         RunInventory.Clear();
         RunParty.Begin(RunSetup.Party);
+        Fusing = false; if (cinematic != null) cinematic.gameObject.SetActive(false);
         if (special != null && special.root != null) special.root.SetActive(false);
         SetPaused(false);
         LoadFloor();
         RefreshItems();
+    }
+
+    // 이번 판의 층: 그려진 배치도마다 변형 하나씩 무작위로 골라 순서도 섞는다(같은 배치도가 두 번 나오지 않게).
+    // 배치도 종류가 floorsPerRun보다 적으면 나머지는 남은 층에서 무작위로.
+    public void PickRunFloors()
+    {
+        run.Clear();
+        var byBase = new Dictionary<int, List<FloorLayout>>();
+        foreach (var f in floors) if (f != null) { if (!byBase.TryGetValue(f.floor, out var list)) byBase[f.floor] = list = new List<FloorLayout>(); list.Add(f); }
+        var bases = new List<int>(byBase.Keys);
+        Shuffle(bases);
+        foreach (int b in bases) { if (run.Count >= floorsPerRun) break; var v = byBase[b]; run.Add(v[UnityEngine.Random.Range(0, v.Count)]); }
+        var rest = new List<FloorLayout>(); foreach (var f in floors) if (f != null && !run.Contains(f)) rest.Add(f);
+        Shuffle(rest);
+        for (int i = 0; run.Count < floorsPerRun && i < rest.Count; i++) run.Add(rest[i]);
+    }
+
+    private static void Shuffle<T>(List<T> list)
+    {
+        for (int i = list.Count - 1; i > 0; i--) { int j = UnityEngine.Random.Range(0, i + 1); (list[i], list[j]) = (list[j], list[i]); }
     }
 
     private void LoadFloor()
@@ -184,6 +256,7 @@ public class FloorMapScreen : MonoBehaviour
         for (int i = 0; i < layout.spots.Length; i++) spotArt.Add(MakeSpotArt(layout, i));
         CurrentRoom = layout.StartRoom;
         cleared.Add(CurrentRoom);
+        MapDiscovery.MarkRoom(Layout, CurrentRoom); // 메인 화면 '맵'에 이 층과 입구가 기록된다
         // 열쇠: 입구와 계단 방을 뺀 전투방 중 하나
         var candidates = new List<int>();
         for (int i = 0; i < layout.rooms.Length; i++)
@@ -201,6 +274,61 @@ public class FloorMapScreen : MonoBehaviour
         scale = targetScale; offset = targetOffset; // 층이 바뀔 때는 바로 전체 보기
         Apply();
         Paint();
+        RefreshBadge();
+    }
+
+    // 왼쪽 위 층 표시: 'N층 / 5'와 열쇠
+    public void RefreshBadge()
+    {
+        if (floorBadge != null) floorBadge.text = $"{CurrentFloor}층 <size=60%><color=#a8bcee>/ {RunLength}</color></size>";
+        if (floorBadgeSub != null) floorBadgeSub.text = HasKey ? "<color=#ffd27a>열쇠 획득</color>" : "열쇠 없음";
+        RefreshGodButton();
+    }
+
+    // ---------- 갓 모드: 층 표시 아래 '층 넘기기' ----------
+    public Button GodSkipButton { get; private set; }
+
+    private void RefreshGodButton()
+    {
+        if (GodMode.Enabled && GodSkipButton == null && floorBadge != null) GodSkipButton = MakeGodButton();
+        if (GodSkipButton != null) GodSkipButton.gameObject.SetActive(GodMode.Enabled && !DevelopmentReached);
+    }
+
+    private Button MakeGodButton()
+    {
+        var badge = floorBadge.transform.parent as RectTransform;
+        var go = new GameObject("GodSkipButton", typeof(RectTransform), typeof(Image), typeof(Button));
+        go.layer = gameObject.layer;
+        var rt = (RectTransform)go.transform;
+        rt.SetParent(badge.parent, false);
+        rt.anchorMin = rt.anchorMax = rt.pivot = badge.pivot;
+        rt.anchorMin = badge.anchorMin; rt.anchorMax = badge.anchorMax;
+        rt.sizeDelta = new Vector2(badge.sizeDelta.x, 52);
+        rt.anchoredPosition = badge.anchoredPosition + new Vector2(0, -(badge.sizeDelta.y + 10));
+        var img = go.GetComponent<Image>(); img.color = new Color(.32f, .06f, .1f, .92f);
+        var button = go.GetComponent<Button>(); button.targetGraphic = img;
+        var label = new GameObject("Label", typeof(RectTransform), typeof(TextMeshProUGUI)).GetComponent<TextMeshProUGUI>();
+        label.gameObject.layer = gameObject.layer;
+        label.rectTransform.SetParent(rt, false);
+        label.rectTransform.anchorMin = Vector2.zero; label.rectTransform.anchorMax = Vector2.one;
+        label.rectTransform.offsetMin = label.rectTransform.offsetMax = Vector2.zero;
+        label.font = floorBadge.font; label.fontSize = 24; label.alignment = TextAlignmentOptions.Center;
+        label.color = new Color(1f, .85f, .55f); label.raycastTarget = false;
+        label.text = "GOD · 층 넘기기 >";
+        button.onClick.AddListener(GodSkipFloor);
+        return button;
+    }
+
+    /// <summary>갓 모드: 열쇠·계단 없이 바로 다음 층으로(마지막 층이면 끝 화면)</summary>
+    public void GodSkipFloor()
+    {
+        if (!GodMode.Enabled || IsBusy) return;
+        HasKey = true;
+        if (CurrentFloor == LastPlayableFloor) { GameSfx.Climb(); floorIndex++; ShowDevelopmentScreen(); RefreshGodButton(); return; }
+        if (floorIndex + 1 >= RunLength) { GameSfx.Locked(); HasKey = false; RefreshBadge(); return; }
+        GameSfx.Climb();
+        floorIndex++;
+        LoadFloor();
     }
 
     private FloorRoomCell MakeCell(FloorLayout layout, int c, int r)
@@ -376,10 +504,10 @@ public class FloorMapScreen : MonoBehaviour
     private void ShowStairs(string prefix)
     {
         var layout = Layout;
-        bool last = floorIndex + 1 >= floors.Length;
+        bool last = CurrentFloor >= RunLength && CurrentFloor != LastPlayableFloor;
         string state = HasKey ? (last ? "열쇠로 계단 문을 열 수 있습니다. 위는 아직 준비 중입니다." : "열쇠로 계단 문을 열 수 있습니다.") : "잠겨 있습니다. 이 층 어딘가에서 열쇠를 찾아야 합니다.";
         Show(PopupMode.Stairs, CurrentRoom, layout.stairsPoint, "계단",
-            string.IsNullOrEmpty(prefix) ? state : prefix + "\n" + state, last ? "탈출" : (layout.floor + 1) + "층으로", HasKey);
+            string.IsNullOrEmpty(prefix) ? state : prefix + "\n" + state, last ? "탈출" : (floorIndex + 2) + "층으로", HasKey);
     }
 
     private void Show(PopupMode mode, int room, Vector2 point, string title, string body, string button, bool interactable, float below = 0)
@@ -481,37 +609,117 @@ public class FloorMapScreen : MonoBehaviour
         if (layout == null || !CanTravel(room)) return false;
         CurrentRoom = room;
         bool first = cleared.Add(room);
+        MapDiscovery.MarkRoom(layout, room);
         var info = layout.rooms[room];
         string message = info.kind switch
         {
-            FloorRoomKind.Combat when first => "전투는 준비 중이라 통과했습니다.",
+            FloorRoomKind.Combat when first => "전투에서 승리했습니다.",
             FloorRoomKind.Combat => "이미 정리한 방입니다.",
             FloorRoomKind.Special => usedRooms.Contains(room) ? "이미 들른 방입니다." : "",
             _ => "입구로 돌아왔습니다.",
         };
         bool key = first && room == KeyRoom;
-        if (key) { HasKey = true; message += "\n열쇠를 찾았습니다!"; }
+        bool fight = first && info.kind == FloorRoomKind.Combat && battleSettings != null && !SkipBattles;
         // 소리: 문이 열리고 → 두 걸음 → 방에 따라(처음 들어간 전투방 / 특수방 / 열쇠 / 잠긴 계단)
         GameSfx.DoorSlide();
         Later(.3f, GameSfx.Step); Later(.55f, GameSfx.Step);
         if (first && info.kind == FloorRoomKind.Combat) Later(.8f, GameSfx.Combat);
         if (first && info.kind == FloorRoomKind.Special) Later(.8f, GameSfx.Special);
-        if (key) Later(1.25f, GameSfx.Key);
-        if (info.hasStairs && !HasKey) Later(1f, GameSfx.Locked);
         MoveMarker();
         Paint();
         Focus(room);
-        if (info.kind == FloorRoomKind.Special && !usedRooms.Contains(room)) { HidePopup(); OpenSpecial(room); return true; }
+        if (fight)
+        {
+            // 처음 들어간 전투방: 문이 열리고 걸어 들어간 뒤 전투 화면으로. 돌아오면 결과를 보여 준다.
+            // 처음 들어간 전투방: '전투 개시' CRT 창 → 화면이 검게 → 전투 씬이 다 뜨면 걷힌다
+            HidePopup();
+            int visitedRoom = room;
+            EnteringBattle = true;
+            Later(.9f, () =>
+            {
+                var boss = BossFor(visitedRoom);
+                if (battleIntroBody != null)
+                    battleIntroBody.text = boss != null ? $"강력한 반응이 감지되었습니다.\n<color=#ffb27a>{boss.displayName}</color>이(가) 길을 막고 있습니다." : "적의 반응이 감지되었습니다.\n대원들이 전투 태세에 들어갑니다.";
+                if (battleIntro != null) { battleIntro.SetActive(true); if (battleIntroTransition != null) battleIntroTransition.PlayOpen(); GameSfx.PauseOpen(); }
+                Later(battleIntro != null ? 1.6f : 0f, () =>
+                {
+                    bool started = false;
+                    void Launch()
+                    {
+                        if (battleIntro != null) battleIntro.SetActive(false);
+                        EnteringBattle = false;
+                        BattleBridge.Music = battleMusic;
+                        BattleBridge.Font = popupTitle != null ? popupTitle.font : null;
+                        started = BattleBridge.Start(battleSettings, CurrentFloor, GetComponentInParent<Canvas>().rootCanvas, r => AfterBattle(visitedRoom, r), boss != null ? new[] { boss } : null);
+                        if (!started) AfterRoom(visitedRoom, key, "전투를 열지 못해 그냥 지나갔습니다.");
+                    }
+                    if (!ScreenFade.Play(Launch, () => !started || BattleBridge.BattleReady, .7f, .15f, .7f)) Launch();
+                });
+            });
+            return true;
+        }
+        AfterRoom(room, key, message);
+        return true;
+    }
+
+    // 층 보스: 2층(거대 꽈리)·3층(용)의 계단 방 전투
+    /// <summary>검증용: 다음 전투를 이 보스로</summary>
+    public static BattleSystem.CharacterData ForceBoss;
+    public BattleSystem.CharacterData BossFor(int room)
+    {
+        if (ForceBoss != null) return ForceBoss;
+        var layout = Layout;
+        if (battleSettings == null || layout == null || room < 0 || room >= layout.rooms.Length || !layout.rooms[room].hasStairs) return null;
+        return CurrentFloor == 2 ? battleSettings.floor2Boss : CurrentFloor == 3 ? battleSettings.floor3Boss : null;
+    }
+
+    // 전투에서 돌아왔을 때
+    private void AfterBattle(int room, BattleSystem.BattleResult result)
+    {
+        if (!result.IsVictory)
+        {
+            // 전멸 또는 포기: 이번 판은 끝. 잠깐 보여 주고 메인 화면으로
+            GameSfx.Locked();
+            if (BattleBridge.Forfeited) Show(PopupMode.Info, room, Layout.RoomBounds(room).center, "탐사 포기", "전투를 포기하고 후퇴했습니다.\n이번 탐사는 여기까지입니다.", null, false);
+            else Show(PopupMode.Info, room, Layout.RoomBounds(room).center, "전멸", "대원들이 모두 쓰러졌습니다.\n이번 탐사는 여기까지입니다.", null, false);
+            Later(3f, () => { if (gameObject.activeInHierarchy) BackRequested?.Invoke(); });
+            return;
+        }
+        var boss = BossFor(room);
+        string message = boss != null ? $"{boss.displayName}을(를) 쓰러뜨리고 승리했습니다! ({result.TurnCount}턴)" : $"전투에서 승리했습니다. ({result.TurnCount}턴)";
+        // 파란구슬: 전투에서 이기면 10% 확률로 아이템 하나
+        var blueOrb = System.Linq.Enumerable.FirstOrDefault(RunInventory.Items, i => i != null && i.id == "blue_orb");
+        if (blueOrb != null && UnityEngine.Random.value < BlueOrbChance)
+        {
+            var bonus = RollItem();
+            if (bonus != null) { RunInventory.Add(bonus); RefreshItems(); message += $"\n파란구슬: {bonus.displayName}을(를) 얻었다!"; int rarity = (int)bonus.rarity; Later(1.1f, () => GameSfx.ItemGet(rarity)); }
+        }
+        AfterRoom(room, room == KeyRoom, message);
+    }
+
+    // 방에 들어간 뒤(전투가 있으면 이긴 뒤) 안내 창·열쇠·계단
+    private void AfterRoom(int room, bool key, string message)
+    {
+        var layout = Layout;
+        var info = layout.rooms[room];
+        if (key) { HasKey = true; message += "\n열쇠를 찾았습니다!"; GameSfx.Key(); RefreshBadge(); }
+        if (info.hasStairs && !HasKey) Later(.2f, GameSfx.Locked);
+        if (info.kind == FloorRoomKind.Special && !usedRooms.Contains(room)) { HidePopup(); OpenSpecial(room); return; }
         if (info.hasStairs) ShowStairs(message);
         else Show(PopupMode.Info, room, layout.RoomBounds(room).center, info.name, message, null, false);
-        return true;
     }
 
     public void Climb()
     {
-        var layout = Layout;
-        if (layout == null || !layout.rooms[CurrentRoom].hasStairs || !HasKey) return;
-        if (floorIndex + 1 >= floors.Length)
+        if (!CanClimb || IsBusy) return;
+        if (CurrentFloor == LastPlayableFloor)
+        {
+            GameSfx.Climb();
+            floorIndex++;
+            ShowDevelopmentScreen();
+            return;
+        }
+        if (floorIndex + 1 >= RunLength)
         {
             GameSfx.Locked();
             popupBody.text = "마지막 층입니다. 탈출은 아직 준비 중입니다.";
@@ -523,14 +731,83 @@ public class FloorMapScreen : MonoBehaviour
     }
 
     // 검증용: 열쇠 없이 계단을 써 보려면 false
-    public bool CanClimb => Layout != null && Layout.rooms[CurrentRoom].hasStairs && HasKey;
+    public bool CanClimb => Layout != null && CurrentRoom >= 0 && Layout.rooms[CurrentRoom].hasStairs && HasKey;
+
+    private void ShowDevelopmentScreen()
+    {
+        HidePopup();
+        HideItemTip(-1);
+        CurrentRoom = FocusRoom = KeyRoom = hovered = -1;
+        HasKey = false;
+        RefreshBadge();
+
+        if (endingScreen == null)
+        {
+            endingScreen = new GameObject("DevelopmentAndCredits", typeof(RectTransform), typeof(Image));
+            endingScreen.layer = gameObject.layer;
+            var rect = (RectTransform)endingScreen.transform;
+            rect.SetParent(transform, false);
+            rect.anchorMin = Vector2.zero;
+            rect.anchorMax = Vector2.one;
+            rect.offsetMin = rect.offsetMax = Vector2.zero;
+            endingScreen.GetComponent<Image>().color = Color.black;
+
+            var title = new GameObject("Title", typeof(RectTransform), typeof(TextMeshProUGUI));
+            title.layer = gameObject.layer;
+            endingTitle = title.GetComponent<TextMeshProUGUI>();
+            endingTitle.rectTransform.SetParent(rect, false);
+            endingTitle.rectTransform.sizeDelta = new Vector2(1000, 180);
+            endingTitle.font = GameFont.Tmp;
+            endingTitle.fontSize = 48;
+            endingTitle.alignment = TextAlignmentOptions.Center;
+            endingTitle.color = Color.white;
+            endingTitle.raycastTarget = false;
+
+            creditsExitButton = Instantiate(mainMenuButton, rect, false);
+            creditsExitButton.name = "CreditsExitButton";
+            var buttonRect = (RectTransform)creditsExitButton.transform;
+            buttonRect.anchorMin = buttonRect.anchorMax = new Vector2(.5f, .12f);
+            buttonRect.pivot = new Vector2(.5f, .5f);
+            buttonRect.anchoredPosition = Vector2.zero;
+            creditsExitButton.onClick.RemoveAllListeners();
+            creditsExitButton.onClick.AddListener(ExitCredits);
+        }
+
+        endingScreen.transform.SetAsLastSibling();
+        creditsExitButton.gameObject.SetActive(false);
+        endingTitle.rectTransform.anchorMin = endingTitle.rectTransform.anchorMax = new Vector2(.5f, .5f);
+        endingTitle.rectTransform.anchoredPosition = Vector2.zero;
+        endingTitle.text = "4층\n개발 중입니다.";
+        endingScreen.SetActive(true);
+        UnityEngine.EventSystems.EventSystem.current?.SetSelectedGameObject(null);
+        Later(3f, ShowCredits);
+    }
+
+    private void ShowCredits()
+    {
+        if (!DevelopmentReached || CreditsVisible) return;
+        endingTitle.rectTransform.anchorMin = endingTitle.rectTransform.anchorMax = new Vector2(.5f, .82f);
+        endingTitle.rectTransform.anchoredPosition = Vector2.zero;
+        endingTitle.text = "크레딧";
+        creditsExitButton.gameObject.SetActive(true);
+        creditsExitButton.Select();
+    }
+
+    private void ExitCredits()
+    {
+        GameSfx.Press();
+        BackRequested?.Invoke();
+    }
 
     // ---------- 일시 정지 ----------
 
     public void HandleEscape()
     {
+        if (DevelopmentReached) { if (CreditsVisible) ExitCredits(); else ShowCredits(); return; }
+        if (BattleBridge.InBattle || EnteringBattle) return; // 전투 화면에서는 전투 쪽이 Esc를 쓴다
         var settings = FindFirstObjectByType<SettingsMenu>();
         if (settings != null && settings.IsOpen) return;
+        if (Fusing) { if (cinematic != null) cinematic.Skip(); return; } // 조합 연출: Esc = 건너뛰기
         if (SpecialOpen) { if (!special.Waiting && !special.Locked) special.Close(); return; } // 특수방 창: Esc = 나가기(버티는 중에는 버튼으로만)
         SetPaused(!IsPaused);
     }
@@ -539,8 +816,10 @@ public class FloorMapScreen : MonoBehaviour
     {
         if (pauseWindow == null) return;
         if (pauseWindow.activeSelf != paused) { if (paused) GameSfx.PauseOpen(); else GameSfx.PauseClose(); }
+        bool opening = paused && !pauseWindow.activeSelf;
         pauseWindow.SetActive(paused);
         if (paused) RefreshStatus();
+        if (opening && pauseTransition != null) pauseTransition.PlayOpen();
     }
 
     // 일시 정지 창의 상태 글: 층, 열쇠, 아이템 수, 대원 체력·능력치
@@ -548,7 +827,7 @@ public class FloorMapScreen : MonoBehaviour
     {
         if (pauseInfo == null) return;
         var layout = Layout;
-        var lines = new List<string> { (layout != null ? layout.floor + "층" : "") + "   ·   열쇠 " + (HasKey ? "있음" : "없음") + "   ·   아이템 " + RunInventory.Items.Count + "개" };
+        var lines = new List<string> { (layout != null ? CurrentFloor + "층" : "") + "   ·   열쇠 " + (HasKey ? "있음" : "없음") + "   ·   아이템 " + RunInventory.Items.Count + "개" };
         foreach (var m in RunParty.Members) lines.Add(m.Status());
         if (RunParty.Members.Count == 0) foreach (var member in RunSetup.Party) if (member != null) lines.Add(member.displayName);
         pauseInfo.text = string.Join("\n", lines);
@@ -564,14 +843,69 @@ public class FloorMapScreen : MonoBehaviour
         special.Open(this, room, Layout.rooms[room].name, r => usedRooms.Add(r));
     }
 
-    public void OnSpecialClosed() { HidePopup(); Paint(); }
+    public void OnSpecialClosed() { HidePopup(); Paint(); TryFuse(); }
+
+    // ---------- 자동 조합 ----------
+
+    /// <summary>지금 가진 아이템으로 만들 수 있는(아직 없는) 조합 아이템. 없으면 null.</summary>
+    public ItemData ReadyRecipe()
+    {
+        foreach (var r in recipes)
+        {
+            if (fusedThisRun) return null; // 한 판에 조합 아이템은 하나만
+            if (r == null || r.recipe == null || r.recipe.Length == 0 || RunInventory.Has(r)) continue;
+            bool all = true;
+            foreach (var part in r.recipe) if (part == null || !RunInventory.Has(part)) { all = false; break; }
+            if (all) return r;
+        }
+        return null;
+    }
+
+    /// <summary>재료가 다 모였으면 합친다: 아이템 칸에서 재료가 날아와 화면 가운데에서 합쳐지는 연출. 연달아 되면 차례로.</summary>
+    public bool TryFuse()
+    {
+        if (Fusing || !isActiveAndEnabled) return false;
+        var result = ReadyRecipe();
+        if (result == null) return false;
+        Fusing = true;
+        fusedThisRun = true;
+        HidePopup();
+        HideItemTip(-1);
+        if (cinematic == null) cinematic = FusionCinematic.Create((RectTransform)transform, popupTitle != null ? popupTitle.font : null);
+        // 재료 그림과 시작 위치(지금 아이템 칸 자리)를 먼저 잡아 두고 인벤토리를 바꾼다
+        var parts = new List<(Sprite, Vector2)>();
+        var root = (RectTransform)transform;
+        foreach (var part in result.recipe)
+        {
+            int slot = -1; var items = RunInventory.Items;
+            for (int i = 0; i < items.Count; i++) if (items[i] == part) { slot = i; break; }
+            Vector2 from = new Vector2(0, -root.rect.height * .42f);
+            if (slot >= 0 && slot < slotIcons.Length)
+            {
+                var world = ((RectTransform)slotIcons[slot].transform.parent).TransformPoint(((RectTransform)slotIcons[slot].transform.parent).rect.center);
+                from = (Vector2)root.InverseTransformPoint(world) - root.rect.center; // 연출은 화면 가운데 기준
+            }
+            parts.Add((part.icon, from));
+        }
+        foreach (var part in result.recipe) RunInventory.Remove(part);
+        RunInventory.Add(result);
+        RefreshItems();
+        cinematic.Play(result, parts, () =>
+        {
+            Fusing = false;
+            RefreshItems();
+            GameSfx.ItemGet((int)result.rarity);
+            TryFuse(); // 다른 조합도 다 모였으면 이어서
+        });
+        return true;
+    }
 
     /// <summary>rarity 등급에서, 이번 판에 아직 없는 아이템 하나(조합 전용 제외). exclude는 빼고. 없으면 null.</summary>
     public ItemData RollItemOf(ItemRarity rarity, params ItemData[] exclude)
     {
         var pick = new List<ItemData>();
         foreach (var item in itemPool)
-            if (item != null && item.rarity == rarity && !RunInventory.Has(item) && System.Array.IndexOf(exclude, item) < 0) pick.Add(item);
+            if (item != null && item.rarity == rarity && !RunInventory.Obtained(item) && System.Array.IndexOf(exclude, item) < 0) pick.Add(item);
         return pick.Count > 0 ? pick[UnityEngine.Random.Range(0, pick.Count)] : null;
     }
 
@@ -615,6 +949,7 @@ public class FloorMapScreen : MonoBehaviour
         string color = ColorUtility.ToHtmlStringRGB(ItemData.RarityColor(item.rarity));
         Show(PopupMode.Info, room, point, spot.found,
             $"<color=#{color}>{item.displayName}</color>  ({ItemData.RarityName(item.rarity)})\n{item.effect}" + (discovered ? "\n<color=#8cff9a>도감에 새로 기록되었다.</color>" : ""), null, false, below);
+        if (ReadyRecipe() != null) Later(1.1f, () => TryFuse()); // 재료가 다 모였으면 잠시 뒤 자동 조합
     }
 
     // ---------- 획득 아이템 칸 ----------
@@ -687,11 +1022,11 @@ public class FloorMapScreen : MonoBehaviour
 
     // 등급을 먼저 뽑고(rarityWeights), 그 등급의 아이템 중 하나. 그 등급이 없으면 아무거나.
     // 이번 판에 이미 얻은 아이템은 다시 나오지 않는다(다 모았으면 빈손).
-    public ItemData RollItem()
+    public ItemData RollItem(params ItemData[] exclude)
     {
         if (itemPool == null || itemPool.Length == 0) return null;
         var available = new List<ItemData>();
-        foreach (var item in itemPool) if (item != null && !RunInventory.Has(item)) available.Add(item);
+        foreach (var item in itemPool) if (item != null && !RunInventory.Obtained(item) && (exclude == null || System.Array.IndexOf(exclude, item) < 0)) available.Add(item);
         if (available.Count == 0) return null;
         float total = 0; foreach (var w in rarityWeights) total += Mathf.Max(0, w);
         float roll = UnityEngine.Random.value * total;
@@ -699,13 +1034,18 @@ public class FloorMapScreen : MonoBehaviour
         for (; rarity < rarityWeights.Length - 1; rarity++) { roll -= Mathf.Max(0, rarityWeights[rarity]); if (roll < 0) break; }
         var pick = new List<ItemData>();
         foreach (var item in available) if ((int)item.rarity == rarity) pick.Add(item);
-        if (pick.Count == 0) pick.AddRange(available);
+        // 그 등급을 다 모았으면 방에서 나올 수 있는 다른 등급(가중치 > 0) 중에서
+        if (pick.Count == 0)
+            foreach (var item in available)
+                if ((int)item.rarity < rarityWeights.Length && rarityWeights[(int)item.rarity] > 0) pick.Add(item);
+        if (pick.Count == 0) return null;
         return pick[UnityEngine.Random.Range(0, pick.Count)];
     }
 
     private void PaintCrates()
     {
         var layout = Layout;
+        if (layout == null) return;
         float pulse = .6f + .4f * Mathf.Sin(Time.unscaledTime * 3f);
         for (int i = 0; i < crates.Count; i++)
         {
@@ -788,6 +1128,25 @@ public class FloorMapScreen : MonoBehaviour
 
     private void Update()
     {
+        if (DevelopmentReached) return;
+        // 설정에서 갓 모드를 켜고 끄면 버튼도 바로 따라간다
+        if (GodMode.Enabled != (GodSkipButton != null && GodSkipButton.gameObject.activeSelf)) RefreshGodButton();
+        // 전투 중 Esc: 전투 일시정지 창(계속하기·다시 시작·포기하고 나가기)
+        if (BattleBridge.InBattle)
+        {
+            if (Keyboard.current != null && Keyboard.current.escapeKey.wasPressedThisFrame)
+            {
+                if (BattleOverlay.Instance != null && BattleOverlay.Instance.BagOpen) BattleOverlay.Instance.CloseBag(); // 가방 창부터 닫는다
+                else BattleBridge.TogglePause();
+            }
+            return;
+        }
+        // 해킹당함 방으로 가는 '방문하기'에만 아주 약한 글리치(가 보기 전에 알아챌 수 있는 전조)
+        if (visitButton != null)
+        {
+            if (visitGlitch == null) { visitGlitch = visitButton.GetComponent<VisitGlitch>(); if (visitGlitch == null) visitGlitch = visitButton.gameObject.AddComponent<VisitGlitch>(); }
+            visitGlitch.On = VisitVisible && IsHackedRoom(visitRoom);
+        }
         // 화면 크기가 바뀌어도(창 크기, 해상도) 맞도록 목표를 매 프레임 다시 계산
         if (Layout != null)
         {

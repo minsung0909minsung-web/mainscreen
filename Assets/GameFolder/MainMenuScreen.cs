@@ -9,7 +9,7 @@ using UnityEngine.UI;
 // 설정 창은 SettingsMenu가 직접 열고 닫는다(SettingsMenu.openButton = settingsButton).
 public class MainMenuScreen : MonoBehaviour
 {
-    public enum MenuPage { Main, StartGame, LoadGame, QuitConfirm, Characters, Codex, Map }
+    public enum MenuPage { Main, StartGame, LoadGame, QuitConfirm, Characters, Codex, Map, Atlas }
 
     [Header("Main screen")]
     public GameObject mainScreen; // SketchLayout
@@ -21,6 +21,9 @@ public class MainMenuScreen : MonoBehaviour
     public Button charactersButton;
     [Tooltip("도감 버튼(예전 '캐릭터' 버튼 자리). codex가 비어 있으면 누를 때 잠깐 '준비 중'으로 바뀐다.")]
     public Button codexButton;
+    [Tooltip("모니터 화면의 맵 칸. 누르면 지금까지 발견한 층 구조(MapAtlasScreen).")]
+    public Button mapButton;
+    public MapAtlasScreen atlas;
     [Tooltip("더 이상 쓰지 않음(예전 '추가 메뉴' 글자).")]
     public Text additionalMenuText;
 
@@ -60,6 +63,30 @@ public class MainMenuScreen : MonoBehaviour
     public UnityEvent<int> onLoadSlot = new UnityEvent<int>();
 
     public MenuPage Current { get; private set; } = MenuPage.Main;
+    private bool codexOverMap;
+    private int codexSibling = -1;
+    /// <summary>인게임(배치도) 일시 정지 창에서 연 도감이 떠 있는지</summary>
+    public bool CodexOverMap => codexOverMap;
+
+    // 인게임 일시 정지 창 → 도감: 배치도는 그대로 두고 그 위에 도감을 띄운다. 닫으면 일시 정지 창으로 돌아간다.
+    public void OpenCodexOverMap()
+    {
+        if (codex == null || Current != MenuPage.Map || codexOverMap) return;
+        codexOverMap = true;
+        codexSibling = codex.transform.GetSiblingIndex();
+        codex.gameObject.SetActive(true);
+        codex.transform.SetAsLastSibling();
+        codex.Open();
+        if (EventSystem.current != null) EventSystem.current.SetSelectedGameObject(codex.DefaultFocus != null ? codex.DefaultFocus.gameObject : null);
+    }
+
+    private void CloseCodexOverMap()
+    {
+        codexOverMap = false;
+        codex.gameObject.SetActive(false);
+        if (codexSibling >= 0) codex.transform.SetSiblingIndex(codexSibling);
+        if (floorMap != null && EventSystem.current != null && floorMap.resumeButton != null) EventSystem.current.SetSelectedGameObject(floorMap.resumeButton.gameObject);
+    }
     private SettingsMenu settings;
     private Button returnFocus;
     private bool loadingScene;
@@ -82,7 +109,10 @@ public class MainMenuScreen : MonoBehaviour
         if (archive != null) archive.BackRequested += Back;
         if (codexButton != null && codex != null) codexButton.onClick.AddListener(() => Show(MenuPage.Codex, codexButton));
         else if (codexButton != null) codexButton.onClick.AddListener(() => StartCoroutine(FlashLabel(codexButton, "준비 중")));
-        if (codex != null) codex.BackRequested += Back;
+        if (codex != null) codex.BackRequested += () => { if (codexOverMap) CloseCodexOverMap(); else Back(); };
+        if (mapButton != null && atlas != null) mapButton.onClick.AddListener(() => Show(MenuPage.Atlas, mapButton));
+        if (atlas != null) atlas.BackRequested += Back;
+        if (floorMap != null) floorMap.CodexRequested += OpenCodexOverMap;
         if (floorMap != null) floorMap.BackRequested += Back;
         quitButton.onClick.AddListener(() => Show(MenuPage.QuitConfirm, quitButton));
 
@@ -108,6 +138,8 @@ public class MainMenuScreen : MonoBehaviour
         {
             if (Current == MenuPage.Characters && archive != null && archive.HandleBack()) return; // 상세창이 열려 있으면 그것만 닫는다
             if (Current == MenuPage.Codex && codex != null) { codex.RequestClose(); return; } // 닫히는 애니메이션 뒤 메인으로
+            if (Current == MenuPage.Atlas && atlas != null) { atlas.RequestClose(); return; }
+            if (Current == MenuPage.Map && codexOverMap && codex != null) { codex.RequestClose(); return; } // 인게임에서 연 도감: 닫으면 일시 정지 창으로
             if (Current == MenuPage.Map && floorMap != null) { floorMap.HandleEscape(); return; } // 배치도: 가운데 일시 정지 창
             Back();
         }
@@ -130,7 +162,10 @@ public class MainMenuScreen : MonoBehaviour
         if (screen != MenuPage.Main && from != null) returnFocus = from;
         Current = screen;
         // 나가기 확인과 도감은 메인 화면 위에 겹쳐 보이고, 나머지는 메인 화면을 대체한다.
-        mainScreen.SetActive(screen == MenuPage.Main || screen == MenuPage.QuitConfirm || screen == MenuPage.Codex);
+        if (codexOverMap) CloseCodexOverMap();
+        mainScreen.SetActive(screen == MenuPage.Main || screen == MenuPage.QuitConfirm || screen == MenuPage.Codex || screen == MenuPage.Atlas);
+        if (atlas != null) atlas.gameObject.SetActive(screen == MenuPage.Atlas);
+        if (screen == MenuPage.Atlas && atlas != null) atlas.Open();
         startScreen.SetActive(screen == MenuPage.StartGame);
         loadScreen.SetActive(screen == MenuPage.LoadGame);
         quitScreen.SetActive(screen == MenuPage.QuitConfirm);
@@ -155,6 +190,7 @@ public class MainMenuScreen : MonoBehaviour
             MenuPage.QuitConfirm => quitCancelButton,
             MenuPage.Characters => archive != null ? archive.DefaultFocus : null,
             MenuPage.Codex => codex != null ? codex.DefaultFocus : null,
+            MenuPage.Atlas => atlas != null ? atlas.DefaultFocus : null,
             MenuPage.Map => floorMap != null ? floorMap.DefaultFocus as Button : null,
             _ => returnFocus,
         };

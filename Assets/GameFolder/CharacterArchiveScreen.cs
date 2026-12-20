@@ -14,9 +14,16 @@ public class CharacterArchiveScreen : MonoBehaviour
 {
     public CharacterData[] roster = new CharacterData[0];
 
-    static readonly Color background = CrewPalette.Back, accent = CrewPalette.Signal, accentDark = CrewPalette.Rust,
-        frame = CrewPalette.Edge, line = CrewPalette.Line, cardFill = CrewPalette.Card, cardSelected = CrewPalette.Selected,
-        textLight = CrewPalette.Ink, textDim = CrewPalette.Muted;
+    // 파란 CRT 화면(설정창·도감과 같은 스타일): 흰 글자, 옅은 파란 보조 글자, 반투명 흰 선
+    static readonly Color background = new Color(.008f, .02f, .32f), accent = new Color(.97f, .98f, 1f), accentDark = new Color(.16f, .3f, .9f, .85f),
+        frame = new Color(.7f, .78f, 1f, .55f), line = new Color(1f, 1f, 1f, .24f), cardFill = new Color(.02f, .06f, .4f, .62f), cardSelected = new Color(.1f, .22f, .78f, .82f),
+        textLight = new Color(.97f, .98f, 1f), textDim = new Color(.68f, .76f, 1f), good = new Color(.62f, 1f, .86f), warn = new Color(1f, .56f, .6f);
+
+    [Header("CRT 스타일 (Install Character Archive가 채움)")]
+    public Texture screenTexture;
+    public Texture scanlineTexture;
+    public Font crtFont;
+    private static Font activeFont;
 
     public event Action BackRequested;
 
@@ -51,6 +58,10 @@ public class CharacterArchiveScreen : MonoBehaviour
     private Text detailCode, detailName, detailRole, detailStats, detailDescription;
     private Button detailClose;
     private DetailCard[] detailCards;
+    private GameObject profileRoot;
+    private Text profileTitle, profileBody;
+    private ScrollRect profileScroll;
+    private Button profileClose, nameButton;
     private CharacterData detailData;
     private float detailOpenedAt;
 
@@ -97,11 +108,17 @@ public class CharacterArchiveScreen : MonoBehaviour
     public bool DetailOpen => detailRoot != null && detailRoot.activeSelf;
     public CharacterData DetailCharacter => detailData;
     public Button DetailCloseButton { get { Build(); return detailClose; } }
+    public Button NameButton { get { Build(); return nameButton; } }
+    public Button ProfileCloseButton { get { Build(); return profileClose; } }
+    public bool ProfileOpen => profileRoot != null && profileRoot.activeSelf;
+    public string ProfileText => profileBody != null ? profileBody.text : "";
+    public ScrollRect ProfileScroll => profileScroll;
 
     // 메인 메뉴의 Esc/뒤로: 상세창이 열려 있으면 그것만 닫고 true
     public bool HandleBack()
     {
         if (!DetailOpen) return false;
+        if (ProfileOpen) { CloseProfile(); return true; } // 설정 기록부터 닫는다
         CloseDetail();
         return true;
     }
@@ -131,7 +148,7 @@ public class CharacterArchiveScreen : MonoBehaviour
 
     private void Style(MenuShape fill, MenuShape border, Text text, bool active)
     {
-        fill.color = active ? accentDark : new Color(.06f, .058f, .055f, .9f);
+        fill.color = active ? accentDark : new Color(.02f, .05f, .32f, .7f);
         border.color = active ? accent : frame;
         text.color = active ? textLight : textDim;
     }
@@ -142,9 +159,9 @@ public class CharacterArchiveScreen : MonoBehaviour
         bool isSelected = c == selected;
         c.code.text = string.IsNullOrEmpty(d.code) ? "UNKNOWN" : d.code;
         c.status.text = unlocked ? "해금 완료" : "잠김";
-        c.status.color = unlocked ? CrewPalette.Mint : accent;
+        c.status.color = unlocked ? good : warn;
         c.statusIcon.texture = unlocked ? PixelArt.Person : PixelArt.Padlock;
-        c.statusIcon.color = unlocked ? CrewPalette.Mint : accent;
+        c.statusIcon.color = unlocked ? good : warn;
         var iconRect = c.statusIcon.rectTransform;
         iconRect.anchoredPosition = new Vector2(CardW - 24 - c.status.preferredWidth - 30, iconRect.anchoredPosition.y);
 
@@ -186,8 +203,7 @@ public class CharacterArchiveScreen : MonoBehaviour
         c.border.outlineWidth = isSelected ? 4 : 2;
         c.border.SetVerticesDirty();
         c.values[0].text = unlocked ? d.maxHp.ToString() : "--";
-        c.values[1].text = unlocked ? d.attack.ToString() : "--";
-        c.values[2].text = unlocked ? d.defense.ToString() : "--";
+        c.values[1].text = unlocked ? d.defense + "%" : "--";
     }
 
     // ---------- 화면 만들기 ----------
@@ -198,6 +214,8 @@ public class CharacterArchiveScreen : MonoBehaviour
         var bg = GetComponent<Image>();
         if (bg == null) bg = gameObject.AddComponent<Image>();
         bg.color = background; bg.raycastTarget = true; // 뒤쪽 메인 화면 클릭 차단
+        activeFont = crtFont;
+        if (screenTexture != null) { var scr = Raw(transform, "CrtScreen", 0, 0, 0, 0, screenTexture); Stretch(scr.rectTransform); scr.color = Color.white; }
 
         layout = Rect(transform, "ArchiveLayout", 0, 0, 1920, 1080);
         layout.anchorMin = layout.anchorMax = layout.pivot = Vector2.one * .5f;
@@ -207,6 +225,12 @@ public class CharacterArchiveScreen : MonoBehaviour
         BuildFooter();
         foreach (var d in roster) if (d != null) cards.Add(BuildCard(d));
         BuildDetail();
+        // 맨 위: 스캔라인(입력은 통과)
+        if (scanlineTexture != null)
+        {
+            var scan = Raw(transform, "Scanlines", 0, 0, 0, 0, scanlineTexture); Stretch(scan.rectTransform);
+            scan.uvRect = new Rect(0, 0, 1, 1080 / 4f); scan.color = new Color(1, 1, 1, .32f);
+        }
     }
 
     private void BuildHeader()
@@ -218,7 +242,7 @@ public class CharacterArchiveScreen : MonoBehaviour
 
         // 검색창
         var box = Rect(layout, "Search", 1122, 34, 398, 48);
-        var boxFill = box.gameObject.AddComponent<Image>(); boxFill.color = new Color(.045f, .046f, .05f);
+        var boxFill = box.gameObject.AddComponent<Image>(); boxFill.color = new Color(.01f, .03f, .22f, .9f);
         Outline(box, frame * .9f, 2);
         var icon = Raw(box, "Icon", 16, 12, 24, 24, PixelArt.Magnifier); icon.color = textDim;
         var placeholder = Label(box, "Placeholder", 54, 0, 330, 48, "이름 또는 코드 검색", 22, textDim * .9f, TextAnchor.MiddleLeft);
@@ -310,7 +334,7 @@ public class CharacterArchiveScreen : MonoBehaviour
         c.code = Label(t, "Code", 24, 12, 240, 44, "", 30, textLight, TextAnchor.MiddleLeft);
         c.status = Label(t, "Status", 180, 16, CardW - 24 - 180, 36, "", 22, textDim, TextAnchor.MiddleRight);
         c.statusIcon = Raw(t, "StatusIcon", 300, 23, 22, 22, PixelArt.Person);
-        Rect(t, "Display", 16, 66, CardW - 32, 410).gameObject.AddComponent<CrewDisplay>().raycastTarget = false;
+        var display = Rect(t, "Display", 16, 66, CardW - 32, 410).gameObject.AddComponent<CrewDisplay>(); display.raycastTarget = false; display.crt = true;
 
         c.portraitBox = new Rect(32, 90, CardW - 64, 362);
         c.portrait = Raw(t, "Portrait", (CardW - 224) / 2, 100, 224, 336, PixelArt.Figure);
@@ -320,25 +344,25 @@ public class CharacterArchiveScreen : MonoBehaviour
         float bl = 92, bt = 172, br = CardW - 92, bb = 392, arm = 26, thick = 3;
         foreach (var (x, y, sx, sy) in new[] { (bl, bt, 1, 1), (br, bt, -1, 1), (bl, bb, 1, -1), (br, bb, -1, -1) })
         {
-            Img(red, "BracketH", sx > 0 ? x : x - arm, sy > 0 ? y : y - thick, arm, thick, accent);
-            Img(red, "BracketV", sx > 0 ? x : x - thick, sy > 0 ? y : y - arm, thick, arm, accent);
+            Img(red, "BracketH", sx > 0 ? x : x - arm, sy > 0 ? y : y - thick, arm, thick, warn);
+            Img(red, "BracketV", sx > 0 ? x : x - thick, sy > 0 ? y : y - arm, thick, arm, warn);
         }
         var tag = Rect(red, "Tag", (CardW - 206) / 2, 258, 206, 50);
-        tag.gameObject.AddComponent<Image>().color = new Color(.12f, .02f, .03f, .92f);
-        Outline(tag, accent, 2);
-        Label(tag, "Label", 0, 0, 206, 50, "REDACTED", 28, accent, TextAnchor.MiddleCenter);
+        tag.gameObject.AddComponent<Image>().color = new Color(.2f, .03f, .12f, .9f);
+        Outline(tag, warn, 2);
+        Label(tag, "Label", 0, 0, 206, 50, "REDACTED", 28, warn, TextAnchor.MiddleCenter);
 
         c.title = Label(t, "Name", 24, 495, CardW - 48, 54, "", 40, textLight, TextAnchor.MiddleLeft);
         c.role = Label(t, "Role", 24, 550, CardW - 48, 34, "", 24, textDim, TextAnchor.MiddleLeft);
         c.description = Label(t, "Description", 24, 606, CardW - 48, 72, "", 22, textLight, TextAnchor.UpperLeft);
         Img(t, "LineBottom", 24, 680, CardW - 48, 2, line);
-        string[] titles = { "HP", "ATK", "DEF" };
-        for (int i = 0; i < 3; i++)
+        string[] titles = { "체력", "방어력" };
+        for (int i = 0; i < 2; i++)
         {
-            float x = 22 + i * 130;
+            float x = 22 + i * 195;
             if (i > 0) Img(t, "Divider", x, 710, 2, 62, line);
-            Label(t, titles[i], x, 700, 130, 30, titles[i], 22, textDim, TextAnchor.MiddleCenter);
-            c.values[i] = Label(t, "Value", x, 731, 130, 48, "", 34, textLight, TextAnchor.MiddleCenter);
+            Label(t, titles[i], x, 700, 195, 30, titles[i], 22, textDim, TextAnchor.MiddleCenter);
+            c.values[i] = Label(t, "Value", x, 731, 195, 48, "", 34, textLight, TextAnchor.MiddleCenter);
         }
         c.button = MakeButton(c.fill.gameObject, c.border);
         c.button.onClick.AddListener(() =>
@@ -359,7 +383,7 @@ public class CharacterArchiveScreen : MonoBehaviour
     {
         var root = Rect(transform, "CharacterDetail", 0, 0, 0, 0); Stretch(root);
         detailRoot = root.gameObject;
-        var dim = root.gameObject.AddComponent<Image>(); dim.color = new Color(0, 0, 0, .72f);
+        var dim = root.gameObject.AddComponent<Image>(); dim.color = new Color(0, .01f, .08f, .78f);
         var dimButton = root.gameObject.AddComponent<Button>(); dimButton.transition = Selectable.Transition.None;
         dimButton.navigation = new Navigation { mode = Navigation.Mode.None };
         dimButton.onClick.AddListener(CloseDetail); // 창 바깥을 누르면 닫힌다
@@ -368,12 +392,13 @@ public class CharacterArchiveScreen : MonoBehaviour
         detailPanel = Rect(root, "Panel", 0, 0, DW, DH);
         detailPanel.anchorMin = detailPanel.anchorMax = detailPanel.pivot = new Vector2(.5f, .5f);
         detailPanel.anchoredPosition = Vector2.zero;
-        var block = detailPanel.gameObject.AddComponent<Image>(); block.color = cardFill;
+        var block = detailPanel.gameObject.AddComponent<Image>(); block.color = new Color(.01f, .04f, .3f, .97f);
+        if (screenTexture != null) { var pscr = Raw(detailPanel, "CrtScreen", 0, 0, DW, DH, screenTexture); pscr.color = new Color(1, 1, 1, .9f); }
         Outline(detailPanel, frame, 2);
 
         // 왼쪽: 캐릭터
         var pBox = Rect(detailPanel, "PortraitFrame", 44, 40, 416, 540);
-        pBox.gameObject.AddComponent<CrewDisplay>().raycastTarget = false;
+        var pDisplay = pBox.gameObject.AddComponent<CrewDisplay>(); pDisplay.raycastTarget = false; pDisplay.crt = true;
         Outline(pBox, frame, 2);
         detailPortraitBox = new Rect(56, 52, 392, 516);
         detailPortrait = Raw(detailPanel, "Portrait", 56, 52, 392, 516, PixelArt.Figure);
@@ -383,6 +408,11 @@ public class CharacterArchiveScreen : MonoBehaviour
         Outline(nameBar, accent, 2);
         detailCode = Label(nameBar, "Code", 22, 6, 380, 30, "", 22, textDim, TextAnchor.MiddleLeft);
         detailName = Label(nameBar, "Name", 22, 32, 380, 50, "", 38, textLight, TextAnchor.MiddleLeft, FontStyle.Bold);
+        // 이름 칸을 누르면 설정 기록이 뜬다
+        var nameFill = nameBar.GetComponent<Image>(); nameFill.raycastTarget = true;
+        nameButton = MakeButton(nameBar.gameObject, nameFill);
+        nameButton.onClick.AddListener(OpenProfile);
+        Label(nameBar, "Hint", 196, 6, 200, 30, "기록 보기 >", 22, accent, TextAnchor.MiddleRight);
 
         // 오른쪽 위: 정보
         float rx = 520, rw = DW - BarW - rx - 44;
@@ -401,18 +431,73 @@ public class CharacterArchiveScreen : MonoBehaviour
 
         // 오른쪽 끝 세로 띠 = 닫기
         var bar = Rect(detailPanel, "CloseBar", DW - BarW, 0, BarW, DH);
-        var barFill = bar.gameObject.AddComponent<Image>(); barFill.color = new Color(.02f, .02f, .02f, .96f);
+        var barFill = bar.gameObject.AddComponent<Image>(); barFill.color = new Color(.01f, .03f, .2f, .96f);
         Img(bar, "Edge", 0, 0, 3, DH, frame * .8f);
         Raw(bar, "X", (BarW - 26) / 2, 26, 26, 26, PixelArt.Cross).color = textLight;
         var vertical = Label(bar, "Label", 0, 70, BarW, DH - 140, "C\nL\nO\nS\nE", 26, textDim, TextAnchor.MiddleCenter);
         vertical.lineSpacing = .9f;
         detailClose = MakeButton(bar.gameObject, barFill);
         var colors = detailClose.colors; colors.normalColor = Color.white;
-        colors.highlightedColor = colors.selectedColor = new Color(1.6f, .5f, .45f); colors.pressedColor = new Color(2f, .4f, .35f);
+        colors.highlightedColor = colors.selectedColor = new Color(1.8f, 1.9f, 1.7f); colors.pressedColor = new Color(2.6f, 2.7f, 2.4f);
         colors.colorMultiplier = 3; detailClose.colors = colors;
         detailClose.onClick.AddListener(CloseDetail);
 
+        BuildProfile();
         detailRoot.SetActive(false);
+    }
+
+    // 설정 기록 창: 상세창 위(닫기 띠는 남겨 둠)에 겹쳐 뜨고, 글이 길면 스크롤
+    private void BuildProfile()
+    {
+        const float W = DW - BarW;
+        var root = Rect(detailPanel, "Profile", 0, 0, W, DH);
+        profileRoot = root.gameObject;
+        var bg = root.gameObject.AddComponent<Image>(); bg.color = new Color(.01f, .04f, .3f, .99f); bg.raycastTarget = true;
+        if (screenTexture != null) { var scr = Raw(root, "CrtScreen", 0, 0, W, DH, screenTexture); scr.color = new Color(1, 1, 1, .92f); }
+        profileTitle = Label(root, "Title", 56, 30, W - 220, 60, "", 44, textLight, TextAnchor.MiddleLeft);
+        Label(root, "Sub", 58, 92, W - 220, 30, "SUBJECT RECORD", 22, textDim, TextAnchor.MiddleLeft);
+        Img(root, "Line", 44, 130, W - 88, 2, line);
+        var x = Rect(root, "CloseButton", W - 130, 30, 86, 76);
+        var xFill = x.gameObject.AddComponent<Image>(); xFill.color = new Color(1, 1, 1, .02f);
+        Raw(x, "X", 30, 25, 26, 26, PixelArt.Cross).color = textLight;
+        profileClose = MakeButton(x.gameObject, xFill);
+        profileClose.onClick.AddListener(CloseProfile);
+
+        var view = Rect(root, "Viewport", 56, 148, W - 112, DH - 176);
+        view.gameObject.AddComponent<Image>().color = Color.clear;
+        view.gameObject.AddComponent<RectMask2D>();
+        var content = Rect(view, "Content", 0, 0, W - 140, 10);
+        profileBody = content.gameObject.AddComponent<Text>();
+        profileBody.font = ArchiveFont; profileBody.fontSize = 22; profileBody.color = textLight * .95f; profileBody.lineSpacing = 1.15f;
+        profileBody.alignment = TextAnchor.UpperLeft; profileBody.supportRichText = true; profileBody.raycastTarget = false;
+        profileBody.horizontalOverflow = HorizontalWrapMode.Wrap; profileBody.verticalOverflow = VerticalWrapMode.Overflow;
+        content.gameObject.AddComponent<ContentSizeFitter>().verticalFit = ContentSizeFitter.FitMode.PreferredSize;
+        profileScroll = view.gameObject.AddComponent<ScrollRect>();
+        profileScroll.content = content; profileScroll.viewport = view; profileScroll.horizontal = false;
+        profileScroll.movementType = ScrollRect.MovementType.Clamped; profileScroll.scrollSensitivity = 40;
+        if (scanlineTexture != null) { var scan = Raw(root, "Scanlines", 0, 0, W, DH, scanlineTexture); scan.uvRect = new Rect(0, 0, 1, DH / 4f); scan.color = new Color(1, 1, 1, .25f); scan.raycastTarget = false; }
+        profileRoot.SetActive(false);
+    }
+
+    public void OpenProfile()
+    {
+        if (detailData == null) return;
+        profileTitle.text = detailData.displayName + "  >";
+        profileBody.text = string.IsNullOrEmpty(detailData.profile) ? "기록된 정보가 없습니다." : detailData.profile;
+        profileRoot.SetActive(true);
+        Canvas.ForceUpdateCanvases();
+        LayoutRebuilder.ForceRebuildLayoutImmediate(profileScroll.content);
+        profileScroll.verticalNormalizedPosition = 1f;
+        var es = UnityEngine.EventSystems.EventSystem.current;
+        if (es != null) es.SetSelectedGameObject(profileClose.gameObject);
+    }
+
+    public void CloseProfile()
+    {
+        if (!ProfileOpen) return;
+        profileRoot.SetActive(false);
+        var es = UnityEngine.EventSystems.EventSystem.current;
+        if (es != null) es.SetSelectedGameObject(nameButton.gameObject);
     }
 
     private DetailCard BuildDetailCard(int index, float x, float y, float w, float h)
@@ -420,12 +505,13 @@ public class CharacterArchiveScreen : MonoBehaviour
         var rect = Rect(detailPanel, "UniqueCard" + (index + 1), x, y, w, h);
         var dc = new DetailCard();
         var corners = ChamferCorners(w, h, 12);
-        dc.fill = Shape(rect, "Fill", 0, 0, w, h, new Color(.03f, .029f, .028f, .92f), corners);
-        dc.art = Rect(rect, "Art", 12, 48, w - 24, 200).gameObject.AddComponent<Image>();
+        dc.fill = Shape(rect, "Fill", 0, 0, w, h, new Color(.02f, .06f, .36f, .8f), corners);
+        dc.art = Rect(rect, "Art", 12, 44, w - 24, 150).gameObject.AddComponent<Image>();
         dc.art.preserveAspect = true; dc.art.raycastTarget = false;
-        dc.index = Label(rect, "Index", 14, 8, w - 28, 32, $"CARD {index + 1:00}", 20, textDim, TextAnchor.MiddleLeft);
-        dc.title = Label(rect, "Name", 14, 258, w - 28, 40, "", 24, textLight, TextAnchor.MiddleLeft, FontStyle.Bold);
-        dc.body = Label(rect, "Description", 14, 300, w - 28, h - 310, "", 18, textDim, TextAnchor.UpperLeft);
+        dc.index = Label(rect, "Index", 14, 8, w - 28, 32, index == CharacterData.UniqueCardCount - 1 ? "ULTIMATE" : $"CARD {index + 1:00}", 20, textDim, TextAnchor.MiddleLeft);
+        dc.title = Label(rect, "Name", 14, 200, w - 28, 40, "", 22, textLight, TextAnchor.MiddleLeft, FontStyle.Bold);
+        dc.body = Label(rect, "Description", 14, 242, w - 28, h - 250, "", 11, textDim, TextAnchor.UpperLeft);
+        dc.body.fontSize = 22; dc.body.resizeTextForBestFit = true; dc.body.resizeTextMinSize = 11; dc.body.resizeTextMaxSize = 22; dc.body.lineSpacing = .95f; // 길면 작은 글씨로 줄여서 다 들어가게
         dc.border = Shape(rect, "Border", 0, 0, w, h, frame, corners); dc.border.outlineWidth = 2;
         return dc;
     }
@@ -435,10 +521,11 @@ public class CharacterArchiveScreen : MonoBehaviour
         Build();
         if (data == null) return;
         detailData = data;
+        if (profileRoot != null) profileRoot.SetActive(false);
         detailCode.text = string.IsNullOrEmpty(data.code) ? "UNKNOWN" : data.code;
         detailName.text = data.displayName;
         detailRole.text = data.role;
-        detailStats.text = $"HP {data.maxHp}    ATK {data.attack}    DEF {data.defense}";
+        detailStats.text = $"체력 {data.maxHp}    방어력 {data.defense}%  (받는 피해 -{CharacterDefense.ReductionPercent(data.defense)}%)";
         detailDescription.text = data.description;
 
         var art = FirstSprite(data);
@@ -527,15 +614,15 @@ public class CharacterArchiveScreen : MonoBehaviour
     }
 
     // ---------- 작은 도우미 ----------
-    private static Font ArchiveFont => GameFont.Legacy; // 게임 기본 글꼴(둥근모꼴)
+    private static Font ArchiveFont => activeFont != null ? activeFont : GameFont.Legacy; // CRT: 갈무리(설정창·도감과 같은 글꼴)
 
     private Button MakeButton(GameObject go, Graphic target)
     {
         var b = go.AddComponent<Button>();
         b.targetGraphic = target;
         var colors = b.colors;
-        colors.normalColor = Color.white; colors.highlightedColor = colors.selectedColor = new Color(1f, .6f, .6f);
-        colors.pressedColor = new Color(.8f, .45f, .45f); colors.fadeDuration = .08f;
+        colors.normalColor = Color.white; colors.highlightedColor = colors.selectedColor = new Color(.8f, .88f, 1f);
+        colors.pressedColor = new Color(.6f, .7f, 1f); colors.fadeDuration = .08f;
         b.colors = colors;
         return b;
     }
@@ -580,7 +667,8 @@ public class CharacterArchiveScreen : MonoBehaviour
     private static Text Label(Transform parent, string name, float x, float y, float w, float h, string text, int size, Color color, TextAnchor anchor, FontStyle style = FontStyle.Normal)
     {
         var t = Rect(parent, name, x, y, w, h).gameObject.AddComponent<Text>();
-        t.font = ArchiveFont; t.text = text; t.fontSize = size; t.color = color; t.alignment = anchor; t.fontStyle = FontStyle.Normal; // 픽셀 글꼴은 굵게 하면 뭉개진다(style은 무시)
+        t.font = ArchiveFont; t.text = text; t.fontSize = activeFont != null ? Mathf.Max(11, Mathf.RoundToInt(size / 11f) * 11) : size; // 픽셀 글꼴은 11의 배수 크기에서 선명하다
+        t.color = color; t.alignment = anchor; t.fontStyle = FontStyle.Normal; // 픽셀 글꼴은 굵게 하면 뭉개진다(style은 무시)
         t.horizontalOverflow = HorizontalWrapMode.Wrap; t.verticalOverflow = VerticalWrapMode.Truncate; t.raycastTarget = false;
         return t;
     }

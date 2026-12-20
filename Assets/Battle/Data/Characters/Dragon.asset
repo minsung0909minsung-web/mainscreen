@@ -1,0 +1,46 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 3f8818b1b5ac27b40aabb90a8a94a2e4, type: 3}
+  m_Name: Dragon
+  m_EditorClassIdentifier: Assembly-CSharp::BattleSystem.CharacterData
+  displayName: "\uC6A9"
+  role: "3\uCE35 \uBCF4\uC2A4"
+  maxHealth: 450
+  battleSprite: {fileID: 21300000, guid: a799e28cae9331e4380cbd23449365a1, type: 3}
+  portraitSprite: {fileID: 21300000, guid: a799e28cae9331e4380cbd23449365a1, type: 3}
+  idleMotion:
+    frames:
+    - {fileID: 21300000, guid: a799e28cae9331e4380cbd23449365a1, type: 3}
+    - {fileID: 21300000, guid: 26d9d4e9be3cfd945b9d51305e57069e, type: 3}
+    - {fileID: 21300000, guid: 90f4779fad777ac43869687df70cd61d, type: 3}
+    - {fileID: 21300000, guid: e3dbb00e7899db1419bc07dbb709bbd0, type: 3}
+    - {fileID: 21300000, guid: af4e82271f8eb1d45b63ecae95fd1113, type: 3}
+    - {fileID: 21300000, guid: 36753e9741dda4c4fb9ad221447f2813, type: 3}
+    secondsPerFrame: 0.15
+  hitMotion:
+    frames: []
+    secondsPerFrame: 0.1
+  poseAnchor: {x: 0.602, y: 0.816}
+  idleHeightFraction: 0.668
+  displayBodyScale: 2.2
+  battlePositionOffset: {x: 260, y: -60}
+  hudLift: 350
+  skill1: {fileID: 11400000, guid: c08c19b0f2baf674ea96d803273a87e4, type: 2}
+  skill2: {fileID: 11400000, guid: 1d5a38ac3c32ae048b366fe5a7dbb97a, type: 2}
+  skill3: {fileID: 11400000, guid: af55668eeeb9c634d9a89a14a38220e4, type: 2}
+  ultimateSkill: {fileID: 11400000, guid: 8a279a308a02e9a45ba4ab0b6aa0e30c, type: 2}
+  enemyActionsDisabled: 0
+  isBoss: 1
+  dragonPlumArrow: {fileID: 11400000, guid: e1f4219a23716214186d0b0545497d7f, type: 2}
+  enemyHealSkill: {fileID: 0}
+  enemyHealHealthFraction: 0.4
+  enemyHealMaxUses: 0

@@ -103,7 +103,10 @@ internal static class TerminalRoomDesign
         menu.codexButton = Key("CodexButton",new(605,592),new(740,593),new(742,690),new(605,697));
         menu.settingsButton = Key("SettingsButton",new(774,593),new(891,592),new(894,680),new(775,687));
 
+        // 맵 칸 = 지금까지 발견한 층 구조(MapAtlasScreen). 칸 위에 맵 그림을 넣을 자리(MapArea)는 그대로 두고, 누르는 곳만 겹친다.
+        menu.mapButton = Key("MapButton",new(282,256),new(559,306),new(561,699),new(277,709));
         var map = Shape("MapArea",Color.white,new(282,256),new(559,306),new(561,699),new(277,709));
+        map.raycastTarget = false;
         map.gameObject.AddComponent<Mask>().showMaskGraphic = false;
         var mapImage = L.Rect(map.transform,"MapImage",0,0,0,0).gameObject.AddComponent<RawImage>();
         L.Stretch(mapImage.rectTransform);

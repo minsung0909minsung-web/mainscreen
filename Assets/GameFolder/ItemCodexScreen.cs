@@ -99,7 +99,7 @@ public class ItemCodexScreen : MonoBehaviour
         foreach (var slot in order) slot.transform.SetAsLastSibling();
         PaintSort();
         Canvas.ForceUpdateCanvases();
-        gridScroll.verticalNormalizedPosition = 1f;
+        ScrollTop(gridScroll);
     }
 
     private void PaintSort()
@@ -137,7 +137,8 @@ public class ItemCodexScreen : MonoBehaviour
         closing = false;
         if (selected == null && slots.Count > 0) Select(slots[0]);
         Canvas.ForceUpdateCanvases();
-        gridScroll.verticalNormalizedPosition = 1f;
+        gridScroll.StopMovement(); // 지난번에 남은 스크롤 관성이 열자마자 격자를 움직이지 않게
+        ScrollTop(gridScroll);
         if (transition != null) transition.PlayOpen();
     }
 
@@ -167,7 +168,7 @@ public class ItemCodexScreen : MonoBehaviour
             rarityText.color = LockedColor;
             bodyText.text = "<color=#" + ColorUtility.ToHtmlStringRGB(new Color(.68f, .76f, 1f)) + ">아직 발견하지 못한 아이템이다.\n출격해서 찾으면 이곳에 기록된다.</color>";
             FitBody();
-            bodyScroll.verticalNormalizedPosition = 1f;
+            ScrollTop(bodyScroll);
             return;
         }
         var color = ItemData.RarityColor(item.rarity);
@@ -180,7 +181,7 @@ public class ItemCodexScreen : MonoBehaviour
         rarityText.color = color;
         bodyText.text = BuildBody(item, color);
         FitBody();
-        bodyScroll.verticalNormalizedPosition = 1f;
+        ScrollTop(bodyScroll);
     }
 
     // 설명 글 높이를 지금 글에 맞춘다(바로 다시 계산하지 않으면 이전 아이템 높이로 남아 마지막 줄이 잘린다)
@@ -199,6 +200,14 @@ public class ItemCodexScreen : MonoBehaviour
             var rect = bodyText.rectTransform.rect;
             return bodyText.preferredHeight <= rect.height + .5f && bodyText.textBounds.min.y >= rect.yMin - .5f;
         }
+    }
+
+    // 맨 위로: 비율(verticalNormalizedPosition)은 창이 접혀 있을 때(열고 닫는 애니메이션) 계산이 틀어지므로 위치를 직접 0으로
+    private static void ScrollTop(ScrollRect scroll)
+    {
+        if (scroll == null || scroll.content == null) return;
+        scroll.StopMovement();
+        var p = scroll.content.anchoredPosition; scroll.content.anchoredPosition = new Vector2(p.x, 0);
     }
 
     private string BuildBody(ItemData item, Color accent)
@@ -240,6 +249,7 @@ public class ItemCodexScreen : MonoBehaviour
     // 키보드로 화면 밖 칸에 포커스가 가면 그 칸이 보이도록 스크롤한다.
     private void EnsureVisible(ItemCodexSlot slot)
     {
+        if (IsAnimating) return; // 열리는 중(창이 납작하게 눌려 있음)에는 위치 계산이 틀어져 엉뚱하게 스크롤된다
         var viewport = gridScroll.viewport;
         var rect = (RectTransform)slot.transform;
         Canvas.ForceUpdateCanvases();

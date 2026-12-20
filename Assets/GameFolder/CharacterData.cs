@@ -2,6 +2,13 @@ using System;
 using UnityEngine;
 
 // 캐릭터 선택창에 표시되는 대원 정의. 현재 수치는 표시용이며 전투 시스템에서는 아직 사용하지 않는다.
+// 방어력 = 받는 피해 감소 %. 방어력 20이면 받는 피해 × 0.8 (최대 90%)
+public static class CharacterDefense
+{
+    public static float DamageFactor(int defense) => 1f - Mathf.Clamp(defense, 0, 90) / 100f;
+    public static int ReductionPercent(int defense) => Mathf.Clamp(defense, 0, 90);
+}
+
 [CreateAssetMenu(menuName = "Game/Character Data", fileName = "Character")]
 public class CharacterData : ScriptableObject
 {
@@ -11,6 +18,8 @@ public class CharacterData : ScriptableObject
     public string displayName;
     public string role;
     [TextArea(2, 3)] public string description;
+    [Tooltip("캐릭터 상세창에서 이름을 누르면 뜨는 설정 기록. <color> 태그를 쓸 수 있다.")]
+    [TextArea(6, 30)] public string profile;
     [Tooltip("비워 두면 선택창에 이름이 대신 표시된다.")]
     public Sprite portrait;
     [Tooltip("대기 애니메이션 프레임(순서대로 재생). 비어 있으면 portrait만 보여 준다.")]

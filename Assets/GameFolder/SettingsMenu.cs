@@ -20,6 +20,8 @@ public class SettingsMenu : MonoBehaviour
     public Button cancelButton;
     [Tooltip("열기/닫기 CRT 애니메이션(선택). 비워 두면 즉시 열고 닫는다.")]
     public SettingsCrtTransition transition;
+    // 화면 탭의 '코드' 칸: prompt → 갓 모드
+    public TMP_InputField codeInput;
     [HideInInspector] public int layoutVersion; // SettingsUIBuilder.LayoutVersion
 
     [Header("Category tabs (왼쪽 카테고리 버튼 → 오른쪽 페이지)")]
@@ -63,6 +65,7 @@ public class SettingsMenu : MonoBehaviour
         if (cancelButton != null) cancelButton.onClick.AddListener(Cancel);
         applyDisplayButton.onClick.AddListener(ApplyDisplay);
         resetButton.onClick.AddListener(() => { GameSettings.ResetAudio(); Refresh(); status.text = "소리 설정을 초기화했습니다."; });
+        if (codeInput != null) codeInput.onSubmit.AddListener(SubmitCode);
         for (int i = 0; i < tabButtons.Length; i++)
         {
             int tab = i;
@@ -111,6 +114,15 @@ public class SettingsMenu : MonoBehaviour
         status.text = "";
         var focus = tabButtons.Length > 0 && tabButtons[0] != null ? tabButtons[0] : closeButton;
         EventSystem.current?.SetSelectedGameObject(focus.gameObject);
+    }
+
+    public void SubmitCode(string text)
+    {
+        if (string.IsNullOrWhiteSpace(text)) return;
+        bool ok = GodMode.TryCode(text);
+        status.text = !ok ? "알 수 없는 코드입니다." : GodMode.Enabled ? "갓 모드가 켜졌습니다. 층과 전투를 넘길 수 있습니다." : "갓 모드가 꺼졌습니다.";
+        if (codeInput != null) codeInput.text = "";
+        MenuSfx.Click();
     }
 
     public void Close()

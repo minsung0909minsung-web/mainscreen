@@ -93,8 +93,14 @@ public static class GameSfx
     /// <summary>해킹당함: 화면이 깨지는 디지털 잡음</summary>
     public static void Glitch() => Play("glitch", .4f);
 
+    /// <summary>조합: 재료가 돌며 빛을 모으는 소리(점점 높아지고 거세짐)</summary>
+    public static void FusionCharge() => Play("fcharge", .36f);
+    /// <summary>조합: 합쳐지는 순간의 폭발</summary>
+    public static void FusionBoom() => Play("fboom", .5f);
+
     public static readonly string[] Names =
     {
+        "fcharge", "fboom",
         "fuse", "inject", "heal", "radio", "card", "lose", "clock", "glitch",
         "select", "zoomout", "hover", "door", "step0", "combat", "special", "search0", "search1", "search2",
         "item0", "item1", "item2", "item3", "empty", "already", "key", "locked", "climb", "pauseopen", "pauseclose", "press", "slot",
@@ -128,6 +134,8 @@ public static class GameSfx
         "lose" => MakeLose(),
         "clock" => Knock(.05f, 900f, 13),
         "glitch" => MakeGlitch(),
+        "fcharge" => MakeFusionCharge(),
+        "fboom" => MakeFusionBoom(),
         _ when name.StartsWith("step") => MakeStep(name[name.Length - 1] - '0'),
         _ when name.StartsWith("item") => MakeItem(name[name.Length - 1] - '0'),
         _ => new float[1],
@@ -512,6 +520,38 @@ public static class GameSfx
         var low = Smooth((float[])d.Clone(), .2f);
         for (int k = 0; k < n; k++) d[k] = .55f * d[k] + low[k];
         return Normalize(d, .6f);
+    }
+
+    // 조합 모으기(1.4초): 낮은 웅웅거림이 위로 휘어 올라가고, 바람 소리가 거세지며 맥박이 빨라진다
+    private static float[] MakeFusionCharge()
+    {
+        var r = new System.Random(80); float sec = 1.4f; int n = (int)(Rate * sec); var d = new float[n]; float ph = 0, ph2 = 0, lp = 0;
+        for (int i = 0; i < n; i++)
+        {
+            float t = i / (float)Rate, u = t / sec;
+            float f = 55 * Mathf.Pow(2, u * 2.3f);                          // 55Hz → 약 270Hz
+            ph += f / Rate; ph -= Mathf.Floor(ph); ph2 += f * 1.005f / Rate; ph2 -= Mathf.Floor(ph2);
+            lp += (N(r) - lp) * Mathf.Lerp(.02f, .25f, u);                    // 바람: 점점 밝아짐
+            float pulse = .6f + .4f * Mathf.Sin(2 * Mathf.PI * Mathf.Lerp(4, 22, u * u) * t);
+            d[i] = (((ph * 2 - 1) + (ph2 * 2 - 1)) * .3f + lp * 1.6f * u) * pulse * Mathf.Pow(u, .6f);
+        }
+        return Smooth(Normalize(d, .7f), .45f);
+    }
+
+    // 조합 폭발(1.6초): 아주 낮은 '쿵' + 터지는 잡음 + 은은하게 반짝이며 사라지는 화음
+    private static float[] MakeFusionBoom()
+    {
+        var r = new System.Random(81); float sec = 1.6f; int n = (int)(Rate * sec); var d = new float[n]; float lp = 0, lp2 = 0;
+        for (int i = 0; i < n; i++)
+        {
+            float t = i / (float)Rate, w = N(r);
+            lp += (w - lp) * .35f; lp2 += (w - lp2) * .04f;
+            float boom = S(48 - 20 * t, t) * Mathf.Exp(-t / .35f) * 1.2f + lp2 * 3f * Mathf.Exp(-t / .25f);
+            float crack = lp * Mathf.Exp(-t / .05f);
+            float shine = (S(523, t) + S(659, t) * .8f + S(784, t) * .6f + S(1047, t) * .3f) * .12f * Mathf.Min(1, t / .05f) * Mathf.Exp(-t / .5f);
+            d[i] = Mathf.Clamp(boom, -1, 1) + crack + shine;
+        }
+        return Normalize(d, .8f);
     }
 
     // ---------- 도구 ----------

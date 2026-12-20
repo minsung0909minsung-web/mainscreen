@@ -47,6 +47,9 @@ public static class CharacterArchiveInstaller
         var screen = L.Rect(root.transform, ScreenName, 0, 0, 0, 0); L.Stretch(screen);
         var bg = screen.gameObject.AddComponent<Image>(); bg.color = new Color(.05f, .048f, .046f);
         var archive = screen.gameObject.AddComponent<CharacterArchiveScreen>();
+        archive.screenTexture = BlueCrtStyle.ScreenTexture;
+        archive.scanlineTexture = ItemCodexInstaller.SharedScanlines();
+        archive.crtFont = BlueCrtStyle.Font;
         archive.roster = AssetDatabase.FindAssets("t:CharacterData", new[] { CharacterFolder })
             .Select(AssetDatabase.GUIDToAssetPath).OrderBy(p => p)
             .Select(AssetDatabase.LoadAssetAtPath<CharacterData>).Where(c => c != null).ToArray();

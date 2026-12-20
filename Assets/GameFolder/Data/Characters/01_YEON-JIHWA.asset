@@ -13,11 +13,46 @@ MonoBehaviour:
   m_Name: 01_YEON-JIHWA
   m_EditorClassIdentifier: Assembly-CSharp::CharacterData
   id: subject-a17
-  code: Y-017
+  code: s10-19-41
   displayName: "\uC5F0\uC9C0\uD654"
-  role: "\uC2E4\uD5D8\uCCB4"
-  description: "\uC5F0\uAD6C\uC18C \uD0C8\uCD9C \uC2E4\uD5D8\uCCB4. \uB192\uC740
-    \uC801\uC751\uB825."
+  role: "\uC2E4\uD5D8\uCCB4 \xB7 SAFE \uB4F1\uAE09"
+  description: "\uBD89\uC740 \uD53C\uC758 \uACE0\uB9AC\uAC00 \uBA38\uB9AC \uC704\uB97C
+    \uB5A0\uB2E4\uB2C8\uB294 \uC2DD\uBB3C \uACC4\uC5F4 \uC2E4\uD5D8\uCCB4. \uC7AC\uC0DD\uB825\uC744
+    \uB192\uC5EC \uC8FC\uB294 \uC774\uB2A5\uC744 \uC9C0\uB154\uB2E4."
+  profile: "<color=#9fc3ff>\uAC1C\uCCB4 \uBCC4\uCE6D</color>  \uC5F0\uC9C0\uD654\n<color=#9fc3ff>\uCF54\uB4DC</color> 
+    s10-19-41  (\uB4F1\uAE09 S[safe] \xB7 10\uC6D4 19\uC77C \xB7 41\uBC88\uC9F8 \uC2E4\uD5D8\uCCB4)\n<color=#9fc3ff>\uC0DD\uC77C</color> 
+    9\uC6D4 16\uC77C\n<color=#9fc3ff>\uD0A4 / \uBAB8\uBB34\uAC8C</color>  146cm /
+    42kg\n<color=#9fc3ff>\uC678\uD615</color>  10~13\uC138\uC758 \uC5EC\uC790\uC544\uC774\uCC98\uB7FC
+    \uBCF4\uC778\uB2E4. (\uC2E4\uC81C\uB85C\uB294 \uBB34\uC131\uC5D0 \uAC00\uAE5D\uB2E4.)\n\n<color=#9fc3ff>\uD2B9\uC9D5</color>\n\uBD89\uC740
+    \uD53C\uC758 \uACE0\uB9AC\uAC00 \uBA38\uB9AC \uC704\uB97C \uB465\uB465 \uB5A0\uB2E4\uB2CC\uB2E4.
+    \uC544\uCE74\uC0E4\uC758 \uC601\uD5A5\uC744 \uBC1B\uC740 \uC2E4\uD5D8\uCCB4 \uC911
+    \uD2B9\uC774\uD558\uAC8C\uB3C4 \uD638\uC758\uC801\uC774\uBA70, \uC7AC\uC0DD\uB825\uC744
+    \uB192\uC5EC \uC8FC\uB294 \uD2B9\uC774\uD55C \uC774\uB2A5\uC744 \uAC00\uC9C0\uACE0
+    \uC788\uB2E4. \uC9C0\uC2DD \uC218\uC900\uC774 \uAD49\uC7A5\uD788 \uB192\uC544
+    \uC5F0\uAD6C\uC6D0\uB4E4\uACFC \uBE44\uAD50\uD574\uB3C4 \uB4A4\uC9C0\uC9C0 \uC54A\uB294\uB2E4.
+    \uC790\uC2E0\uC744 \uD0C4\uC0DD\uC2DC\uD0A8 \uC5F0\uAD6C\uC6D0\uC758 \uB9D0\uC744
+    \uC798 \uB530\uB978\uB2E4. \uC67C\uCABD \uC5BC\uAD74\uC5D0 \uBE48\uCE74(vinca)\uAC00
+    \uD53C\uC5B4 \uC788\uB2E4.\n\n<color=#9fc3ff>\uAE30\uB85D</color>\nProject Error
+    \uC2E4\uD5D8\uC2E4 B5\uCE35 \uC2DD\uBB3C \uACC4\uC5F4 \uC5F0\uAD6C\uC2E4\uC5D0\uC11C
+    \uC9C4\uD589\uD558\uB358 '\uC2DD\uBB3C\uC5D0\uAC8C \uC544\uCE74\uC0E4\uB97C \uC8FC\uC785\uD558\uBA74
+    \uC5B4\uB5A4 \uBC18\uC751\uC774 \uC77C\uC5B4\uB098\uB294\uAC00' \uC2E4\uD5D8\uC758
+    \uACB0\uACFC, [\uC778\uAC04\uACFC \uC720\uC0AC\uD55C \uBAA8\uC2B5\uC744 \uAC00\uC9C0\uB824
+    \uD568]\uC774 \uAD00\uCC30\uB418\uC5C8\uB2E4. \uC774\uB97C \uACC4\uAE30\uB85C
+    \u3014\u3000\u3015 \uC5F0\uAD6C\uC6D0\uC774 \uC9C4\uD589\uD55C \"\uC544\uCE74\uC0E4\uB97C
+    \uC8FC\uC785\uD55C \uC778\uAC04\uACFC \uC720\uC0AC\uD55C \uC2DD\uBB3C \uD0C4\uC0DD\"
+    \uC2E4\uD5D8 \uB3C4\uC911, 41\uBC88\uC9F8 \uAC1C\uCCB4\uC778 \uBE48\uCE74(vinca)\uC5D0\uC11C
+    \uB098\uD0C0\uB09C \uC2E4\uD5D8\uCCB4\uC774\uB2E4.\n\n\uBC1C\uACAC \uB2F9\uC2DC\uBD80\uD130
+    \uB9D0\uC774 \uAC00\uB2A5\uD588\uC73C\uBA70 \u3014\u3000\u3015 \uC5F0\uAD6C\uC6D0\uC5D0\uAC8C\uB294
+    \uD2B9\uD788 \uC6B0\uD638\uC801\uC774\uC5C8\uB2E4. \uC9C0\uC2DD \uC218\uC900\uC774
+    \uB192\uACE0 \uD0C8\uCD9C\uD558\uB824\uB294 \uC758\uB3C4\uAC00 \uC5C6\uC5B4,
+    \uC0C1\uCE35\uBD80\uC758 \uD5C8\uB77D\uD558\uC5D0 B5\uCE35 \uC77C\uBD80 \uAD6C\uC5ED(\uC77C\uBC18
+    \uAD6C\uC5ED)\uC744 \uB9C8\uC74C\uB300\uB85C \uB2E4\uB2D0 \uC218 \uC788\uAC8C
+    \uD574 \uB450\uC5C8\uB2E4. \uC9C0\uC2DD \uC218\uC900\uC774 \uB192\uB2E4\uB294
+    \uAC83\uC774 \uBC1D\uD600\uC9C4 \uB4A4\uC5D0\uB294 \uC2E4\uD5D8 \uAD6C\uC5ED
+    \uB610\uD55C \uAC1C\uBC29\uD558\uC5EC \uC5F0\uAD6C \uC870\uC218\uB85C \uD65C\uB3D9\uD560
+    \uC218 \uC788\uAC8C \uD558\uC600\uB2E4.\n\n\uC74C\uC2DD\uC774\uB098 \uBB3C, \uD587\uBE5B
+    \uB300\uC2E0 \uD53C\uB85C \uC601\uC591\uBD84\uC744 \uC12D\uCDE8\uD558\uBA70,
+    \uD53C\uC758 \uC885\uB958\uB294 \uC0C1\uAD00\uC5C6\uB294 \uB4EF\uD558\uB2E4."
   portrait: {fileID: 1322171259704148400, guid: cbf45f682f588c44b970d1f57dd9a5d9, type: 3}
   idleFrames:
   - {fileID: 1322171259704148400, guid: cbf45f682f588c44b970d1f57dd9a5d9, type: 3}
@@ -25,20 +60,23 @@ MonoBehaviour:
   - {fileID: 6473972788145824620, guid: 649ba9251e5cbe9429982b8dc0777d43, type: 3}
   - {fileID: -9102093493600555822, guid: 613944e984325d149a2b441709d9aa1c, type: 3}
   idleFps: 6
-  maxHp: 120
+  maxHp: 80
   attack: 36
-  defense: 18
+  defense: 5
   unlockedByDefault: 1
   uniqueCards:
-  - cardName: 
-    description: 
-    art: {fileID: 0}
-  - cardName: 
-    description: 
-    art: {fileID: 0}
-  - cardName: 
-    description: 
-    art: {fileID: 0}
-  - cardName: 
-    description: 
-    art: {fileID: 0}
+  - cardName: "\uC0DD\uBA85 \uD68C\uBCF5"
+    description: "\uB300\uC0C1: \uC544\uAD70 1\uBA85\n\u2022 \uCCB4\uB825 18 \uD68C\uBCF5"
+    art: {fileID: 21300000, guid: ff059d2884eb73f4ab4bd125f37c41fb, type: 3}
+  - cardName: "\uBD89\uC740 \uAF43"
+    description: "\uB300\uC0C1: \uC544\uAD70 1\uBA85\n\u2022 \uACF5\uACA9\uB825 10%
+      \uC99D\uAC00 (2\uD134)"
+    art: {fileID: 21300000, guid: ff059d2884eb73f4ab4bd125f37c41fb, type: 3}
+  - cardName: "\uD53C\uC5B4\uB098\uB294 \uAF43"
+    description: "\uB300\uC0C1: \uC544\uAD70 \uC804\uCCB4\n\u2022 \uACF5\uACA9\uB825
+      10% \uC99D\uAC00 (2\uD134)"
+    art: {fileID: 21300000, guid: ff059d2884eb73f4ab4bd125f37c41fb, type: 3}
+  - cardName: "\uC0DD\uBA85\uC758 \uD30C\uB3D9"
+    description: "\uB300\uC0C1: \uC544\uAD70 \uC804\uCCB4\n\u2022 \uCCB4\uB825 50
+      \uD68C\uBCF5\n\u2022 \uACF5\uACA9\uB825 15% \uC99D\uAC00 (2\uD134)"
+    art: {fileID: 21300000, guid: ff059d2884eb73f4ab4bd125f37c41fb, type: 3}

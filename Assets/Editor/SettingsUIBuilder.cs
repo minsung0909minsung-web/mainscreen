@@ -11,7 +11,7 @@ public static class SettingsUIBuilder
 {
     public const string PrefabPath = "Assets/GameFolder/SettingsUI.prefab";
     // 프리팹을 이 버전보다 예전 방식으로 만들었으면 에디터가 열릴 때 한 번 자동으로 다시 만든다.
-    public const int LayoutVersion = 5;
+    public const int LayoutVersion = 6; // 6: 화면 탭에 '코드' 칸(갓 모드)
 
     // 파란 CRT 스타일(BlueCrtStyle): 흰 픽셀 글자, 상자 없는 글자 버튼, 선택 항목 앞의 '>' 표시
     private static readonly Color TextColor = BlueCrtStyle.Text;
@@ -88,6 +88,8 @@ public static class SettingsUIBuilder
         menu.fullscreenLabel = Selector(display, "WindowModeSelector", 0, "전체 화면", out menu.previousFullscreen, out menu.fullscreenButton);
         Row(display, "Resolution", "해상도", 1);
         menu.resolutionLabel = Selector(display, "ResolutionSelector", 1, "1920 x 1080", out menu.previousResolution, out menu.nextResolution);
+        Row(display, "Code", "코드", 2);
+        menu.codeInput = CodeField(display, "CodeInput", 2);
 
         var audio = Rect(panel, "AudioPage", 0, 0, W, H);
         Section(audio, "SYSTEM: AUDIO CONFIGURATION");
@@ -295,6 +297,24 @@ public static class SettingsUIBuilder
         next = Arrow(area, "Next", ">", w - 64);
         return text;
     }
+    // 글자를 쳐 넣는 칸(밑줄 + 흐린 안내 글). Enter로 보낸다.
+    private static TMP_InputField CodeField(Transform page, string name, int row)
+    {
+        float y = RowY(row) - 30, w = ContentR - SelectorX;
+        var back = Box(page, name, new Color(1, 1, 1, .06f), SelectorX, y, w, 60);
+        Box(back.transform, "Underline", Line, 0, 58, w, 2).raycastTarget = false;
+        var area = Rect(back.transform, "TextArea", 18, 0, w - 36, 60);
+        area.gameObject.AddComponent<RectMask2D>();
+        var placeholder = Label(area, "Placeholder", "코드 입력 후 Enter", 0, 0, w - 36, 60, 33, Dim);
+        var text = Label(area, "Text", "", 0, 0, w - 36, 60, 44, TextColor);
+        var field = back.gameObject.AddComponent<TMP_InputField>();
+        field.targetGraphic = back; field.textViewport = area; field.textComponent = text; field.placeholder = placeholder;
+        field.fontAsset = BlueCrtStyle.TmpFont; field.pointSize = text.fontSize;
+        field.lineType = TMP_InputField.LineType.SingleLine; field.characterLimit = 24;
+        field.caretColor = TextColor; field.customCaretColor = true; field.selectionColor = new Color(1, 1, 1, .25f);
+        return field;
+    }
+
     private static UnityEngine.UI.Button Arrow(Transform parent, string name, string glyph, float x)
     {
         var hit = Box(parent, name, Color.white, x, 0, 64, 60);

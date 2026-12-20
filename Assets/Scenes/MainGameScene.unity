@@ -250,7 +250,7 @@ PrefabInstance:
   m_SourcePrefab: {fileID: 100100000, guid: a5f1f326e39ba234da456c60961072a9, type: 3}
 --- !u!114 &84902866 stripped
 MonoBehaviour:
-  m_CorrespondingSourceObject: {fileID: 6843576724863510042, guid: a5f1f326e39ba234da456c60961072a9, type: 3}
+  m_CorrespondingSourceObject: {fileID: 371768690702906, guid: a5f1f326e39ba234da456c60961072a9, type: 3}
   m_PrefabInstance: {fileID: 84902865}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 0}

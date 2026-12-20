@@ -1,0 +1,45 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 3f8818b1b5ac27b40aabb90a8a94a2e4, type: 3}
+  m_Name: EnhancedRat
+  m_EditorClassIdentifier: Assembly-CSharp::BattleSystem.CharacterData
+  displayName: "\uAC15\uD654 \uB3CC\uC5F0\uBCC0\uC774 \uC950"
+  role: "\uC5F0\uAD6C\uC18C \uC801"
+  maxHealth: 135
+  battleSprite: {fileID: 21300000, guid: f6e5e7469be464b4481598748af1ffe4, type: 3}
+  portraitSprite: {fileID: 21300000, guid: f6e5e7469be464b4481598748af1ffe4, type: 3}
+  idleMotion:
+    frames:
+    - {fileID: 21300000, guid: f6e5e7469be464b4481598748af1ffe4, type: 3}
+    - {fileID: 21300000, guid: e3dae889b6229424e960728894a71e88, type: 3}
+    - {fileID: 21300000, guid: 2fd9d2cc78e556746bf79fc6233f142f, type: 3}
+    - {fileID: 21300000, guid: e08cab5ba0b5ac84693e4d81623514d5, type: 3}
+    - {fileID: 21300000, guid: 0c32873f51ba18e4ebf27afbebb5dac2, type: 3}
+    secondsPerFrame: 0.15
+  hitMotion:
+    frames:
+    - {fileID: 21300000, guid: 4701ca006dcd78840bf2acdfa50dcb64, type: 3}
+    - {fileID: 21300000, guid: 066245b8c4426ad4aaa691909b87d4b0, type: 3}
+    - {fileID: 21300000, guid: 5f6d0445ffe777140b613a3dfe435ea5, type: 3}
+    - {fileID: 21300000, guid: 7522b743ea8362a45a1ed39630970edd, type: 3}
+    - {fileID: 21300000, guid: 49346e03e6fa3a443a733ae2cb810ef3, type: 3}
+    secondsPerFrame: 0.1
+  poseAnchor: {x: 0.55, y: 0.828125}
+  idleHeightFraction: 0.53125
+  displayBodyScale: 0.72
+  skill1: {fileID: 11400000, guid: 18d32384c4e0e454baae55767ce3d06a, type: 2}
+  skill2: {fileID: 11400000, guid: b4ca7d3ba8ae48b40bdbc0f734fb4ff5, type: 2}
+  skill3: {fileID: 0}
+  ultimateSkill: {fileID: 0}
+  enemyHealSkill: {fileID: 11400000, guid: b4ca7d3ba8ae48b40bdbc0f734fb4ff5, type: 2}
+  enemyHealHealthFraction: 0.4
+  enemyHealMaxUses: 1

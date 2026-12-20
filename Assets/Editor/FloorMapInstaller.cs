@@ -49,15 +49,17 @@ public static class FloorMapInstaller
         if (!AssetDatabase.IsValidFolder("Assets/GameFolder/Data")) AssetDatabase.CreateFolder("Assets/GameFolder", "Data");
         if (!AssetDatabase.IsValidFolder(DataFolder)) AssetDatabase.CreateFolder("Assets/GameFolder/Data", "Floors");
         var list = new List<FloorLayout>();
+        // 그려진 배치도마다 변형 5개(원본 + 4) → 5장 x 5 = 25개 층. 출격할 때 그중 5개를 무작위로 골라 쓴다.
         for (int floor = 1; FloorArtParser.Exists(floor); floor++)
-        {
-            string path = $"{DataFolder}/Floor{floor}.asset";
-            var layout = AssetDatabase.LoadAssetAtPath<FloorLayout>(path);
-            if (layout == null) { layout = ScriptableObject.CreateInstance<FloorLayout>(); AssetDatabase.CreateAsset(layout, path); }
-            FloorArtParser.Fill(layout, floor);
-            EditorUtility.SetDirty(layout);
-            list.Add(layout);
-        }
+            for (int variant = 0; variant < FloorArtParser.VariantsPerFloor; variant++)
+            {
+                string path = variant == 0 ? $"{DataFolder}/Floor{floor}.asset" : $"{DataFolder}/Floor{floor}_{(char)('A' + variant)}.asset";
+                var layout = AssetDatabase.LoadAssetAtPath<FloorLayout>(path);
+                if (layout == null) { layout = ScriptableObject.CreateInstance<FloorLayout>(); AssetDatabase.CreateAsset(layout, path); }
+                FloorArtParser.Fill(layout, floor, variant);
+                EditorUtility.SetDirty(layout);
+                list.Add(layout);
+            }
         AssetDatabase.SaveAssets();
         return list.ToArray();
     }
@@ -106,6 +108,15 @@ public static class FloorMapInstaller
         var ring = Rect(marker, "Ring", 8, 8, 24, 24).gameObject.AddComponent<MenuShape>();
         ring.ellipse = true; ring.outlineWidth = 3; ring.color = new Color(.12f, .08f, .02f); ring.raycastTarget = false;
         map.marker = marker;
+
+        // 왼쪽 위 층 표시(작은 파란 CRT 판)
+        var badge = Rect(area, "FloorBadge", 18, 16, 236, 96);
+        Panel(badge);
+        map.floorBadge = Label(badge, "Floor", "1층", 22, 8, 200, 52, 44, BlueCrtStyle.Text);
+        map.floorBadge.richText = true;
+        map.floorBadgeSub = Label(badge, "Key", "열쇠 없음", 24, 58, 200, 30, 22, BlueCrtStyle.Dim);
+        map.floorBadgeSub.richText = true;
+        foreach (var g in badge.GetComponentsInChildren<Graphic>()) g.raycastTarget = false;
 
         // 방문하기 창: 문 위에 뜨는 작은 파란 CRT 창(아래 가운데가 문을 가리킴)
         var popup = Rect(area, "InfoPopup", 0, 0, 460, 262);
@@ -204,23 +215,52 @@ public static class FloorMapInstaller
         sp.closeButton = TextButton(sw, "CloseButton", "나가기", 300, 566, 300, 64, out sp.closeLabel);
         specialRoot.gameObject.SetActive(false);
         map.special = sp;
+        // 자동 조합: 조합 재료가 있는 아이템(펭귄 3종 등)
+        map.battleSettings = AssetDatabase.LoadAssetAtPath<BattleSystem.BattleSettings>("Assets/Battle/Data/BattleSettings.asset");
+        if (map.battleSettings == null) Debug.LogWarning("전투 설정(Assets/Battle/Data/BattleSettings.asset)이 없어 전투방은 그냥 통과합니다.");
+        map.recipes = AssetDatabase.FindAssets("t:ItemData", new[] { "Assets/GameFolder/Data/Items" })
+            .Select(AssetDatabase.GUIDToAssetPath).OrderBy(x => x).Select(AssetDatabase.LoadAssetAtPath<ItemData>)
+            .Where(d => d != null && d.recipe != null && d.recipe.Length > 0).ToArray();
         map.roster = AssetDatabase.FindAssets("t:CharacterData", new[] { "Assets/GameFolder/Data/Characters" })
             .Select(AssetDatabase.GUIDToAssetPath).OrderBy(x => x).Select(AssetDatabase.LoadAssetAtPath<CharacterData>).Where(c => c != null).ToArray();
 
         // 일시 정지 창(Esc): 화면을 어둡게 하고 가운데에 버튼
+        // 설정창·도감과 같은 파란 CRT 창(흰 테두리, 스캔라인, 열릴 때 화면이 켜지는 효과)
         var pause = Rect(screen, "PauseWindow", 0, 0, 0, 0); Stretch(pause);
-        var dim = pause.gameObject.AddComponent<Image>(); dim.color = new Color(0, 0, 0, .6f);
-        var window = Rect(pause, "Window", 0, 0, 760, 600);
-        window.anchorMin = window.anchorMax = window.pivot = new Vector2(.5f, .5f); window.anchoredPosition = Vector2.zero;
-        Panel(window);
-        Label(window, "Title", "일시 정지", 40, 24, 680, 66, 44, BlueCrtStyle.Text);
-        Box(window, "Line", BlueCrtStyle.Line, 40, 96, 680, 2);
-        map.pauseInfo = Label(window, "Info", "", 40, 108, 680, 160, 20, BlueCrtStyle.Dim); // 층·열쇠·아이템 + 대원 체력·능력치
+        const float PW = 1000, PH = 820;
+        var window = ItemCodexInstaller.CrtWindow(pause, "Window", PW, PH, "일시 정지", "PAUSED", out var pauseFx);
+        map.pauseTransition = pauseFx;
+        map.pauseInfo = ItemCodexInstaller.CrtLabel(window, "Info", "", 64, 156, PW - 128, 190, 22, true); // 층·열쇠·아이템 + 대원 체력·능력치
         map.pauseInfo.textWrappingMode = TextWrappingModes.Normal; map.pauseInfo.alignment = TextAlignmentOptions.TopLeft;
-        map.resumeButton = TextButton(window, "ResumeButton", "계속하기", 230, 286, 300, 74, out _);
-        map.settingsButton = TextButton(window, "SettingsButton", "설정", 230, 376, 300, 74, out _);
-        map.mainMenuButton = TextButton(window, "MainMenuButton", "메인으로", 230, 466, 300, 74, out _);
+        Box(window, "MenuLine", BlueCrtStyle.Line, 40, 356, PW - 80, 2);
+        map.resumeButton = ItemCodexInstaller.CrtButton(window, "ResumeButton", "계속하기  >", 300, 380, 400, 78);
+        map.codexButton = ItemCodexInstaller.CrtButton(window, "CodexButton", "도감  >", 300, 466, 400, 78);
+        map.settingsButton = ItemCodexInstaller.CrtButton(window, "SettingsButton", "설정  >", 300, 552, 400, 78);
+        map.mainMenuButton = ItemCodexInstaller.CrtButton(window, "MainMenuButton", "메인으로  >", 300, 638, 400, 78);
+        Box(window, "FooterLine", BlueCrtStyle.Line, 40, PH - 100, PW - 80, 2);
+        ItemCodexInstaller.CrtLabel(window, "Hint", "Esc: 계속하기", 64, PH - 88, 600, 70, 22, true);
+        ItemCodexInstaller.CrtFinish(window, pauseFx, PW, PH);
         pause.gameObject.SetActive(false);
+
+        // 전투 개시 창: 전투방에 들어가면 잠깐 뜨고, 화면이 검게 바뀌며 전투로 넘어간다
+        var intro = Rect(screen, "BattleIntro", 0, 0, 0, 0); Stretch(intro);
+        const float IW = 900, IH = 420;
+        var introWindow = ItemCodexInstaller.CrtWindow(intro, "Window", IW, IH, "전투 개시", "HOSTILE CONTACT", out var introFx);
+        var introBody = ItemCodexInstaller.CrtLabel(introWindow, "Body", "적의 반응이 감지되었습니다.\n대원들이 전투 태세에 들어갑니다.", 0, 170, IW, 150, 33, false);
+        introBody.alignment = TextAlignmentOptions.Center; introBody.textWrappingMode = TextWrappingModes.Normal;
+        ItemCodexInstaller.CrtLabel(introWindow, "Blink", "■ ENGAGING ...", 0, IH - 90, IW, 50, 22, true).alignment = TextAlignmentOptions.Center;
+        ItemCodexInstaller.CrtFinish(introWindow, introFx, IW, IH);
+        intro.gameObject.SetActive(false);
+        map.battleIntro = intro.gameObject;
+        map.battleIntroTransition = introFx;
+        map.battleIntroBody = introBody;
+        const string bgmPath = "Assets/Battle/Art/Audio/BattleBgm.wav";
+        if (AssetImporter.GetAtPath(bgmPath) is AudioImporter bgmImporter)
+        {
+            var bs = bgmImporter.defaultSampleSettings;
+            if (bs.loadType != AudioClipLoadType.Streaming) { bs.loadType = AudioClipLoadType.Streaming; bs.compressionFormat = AudioCompressionFormat.Vorbis; bs.quality = .6f; bgmImporter.defaultSampleSettings = bs; bgmImporter.SaveAndReimport(); }
+        }
+        map.battleMusic = AssetDatabase.LoadAssetAtPath<AudioClip>(bgmPath);
         map.pauseWindow = pause.gameObject;
 
         screen.gameObject.SetActive(false);

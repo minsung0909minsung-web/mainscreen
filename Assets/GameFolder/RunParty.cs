@@ -38,7 +38,9 @@ public class PartyMember
 
     public string Status()
     {
-        string s = $"{Name}  체력 {hp}/{MaxHp} · 공격 {Attack} · 방어 {Defense}";
+        string s = $"{Name}  체력 {hp}/{MaxHp} · 방어 {data.defense}%";
+        if (Mathf.Abs(defenseBonus) > .001f) s += $" ({defenseBonus * 100:+0;-0}%)";
+        if (Mathf.Abs(attackBonus) > .001f) s += $" · 공격 {attackBonus * 100:+0;-0}%";
         if (nearDeath) s += " · <color=#ff6a5a>빈사</color>";
         return s;
     }

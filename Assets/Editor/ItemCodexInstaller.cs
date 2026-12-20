@@ -10,7 +10,7 @@ using UnityEngine.UI;
 //  2) Data/Items에 아이템 에셋(ItemData)을 만든다. 이미 있는 에셋은 덮어쓰지 않는다(인스펙터에서 고친 글이 지켜진다).
 //  3) MainMenuUI.prefab에 도감 창(ItemCodexScreen)을 만들고 메인 화면의 '도감' 버튼에 연결한다.
 // 디자인은 설정창과 같은 파란 CRT 스타일(BlueCrtStyle). 다시 실행하면 도감 창만 새로 만든다.
-public static class ItemCodexInstaller
+public static partial class ItemCodexInstaller
 {
     private const string IconFolder = "Assets/GameFolder/Items/Icons", DataFolder = "Assets/GameFolder/Data/Items";
     private const string ScreenName = "ItemCodexScreen";
@@ -33,7 +33,7 @@ public static class ItemCodexInstaller
     {
         E("bitter_root", "쓴 뿌리", ItemRarity.Rare, "bitter_root", "쓴 것이 몸에도 좋?다.", "아군 전체 최대 체력 20% 감소, 아군 전체 공격력 40% 증가"),
         E("poison_flower", "독초꽃", ItemRarity.Rare, "poison_flower", "니 꽃에 독을 탔어.",
-            "아군이 스킬을 사용하면 30% 확률로 추가타. 추가타에는 독 디버프가 적용되며, 중첩될수록 강해지고, 매 턴마다 체력 10% 비례 데미지를 입힌다."),
+            "아군이 스킬을 사용하면 20% 확률로 추가타. 추가타에는 독 디버프가 적용되며, 중첩될수록 강해지고, 매 턴마다 체력 10%(보스는 5%) 비례 데미지를 입힌다."),
         E("rebirth_seed", "환원씨", ItemRarity.Legendary, "rebirth_seed", "아카샤의 영향을 오랫동안 받아온 씨앗.",
             "처음 죽은 아군을 각성 상태로 부활. 코스트 제한 없이 스킬을 쓸 수 있지만, 매 턴마다 최대 체력의 20%가 깎인다. (약 5턴간 각성)", new[] { "패시브", "1회 사용" }),
         E("blood_sword", "피를 마시는 마검", ItemRarity.Common, "blood_sword", "여고생이 뭐든 먹여서 만족시켰다는 전설이 있다.",
@@ -324,6 +324,7 @@ public static class ItemCodexInstaller
         return scroll;
     }
 
+    internal static Texture2D SharedScanlines() => ScanlineTexture();
     private static Texture2D ScanlineTexture()
     {
         const string path = "Assets/GameFolder/SettingsScanlines.asset"; // 설정창과 같은 텍스처

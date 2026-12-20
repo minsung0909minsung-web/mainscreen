@@ -1,0 +1,6 @@
+<linker>
+  <!-- 새 입력 시스템이 설치된 프로젝트에서 런타임에 UI 모듈을 추가할 수 있도록 보존합니다. -->
+  <assembly fullname="Unity.InputSystem" ignoreIfMissing="1">
+    <type fullname="UnityEngine.InputSystem.UI.InputSystemUIInputModule" preserve="all"/>
+  </assembly>
+</linker>

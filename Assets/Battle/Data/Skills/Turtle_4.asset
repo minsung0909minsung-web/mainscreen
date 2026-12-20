@@ -1,0 +1,79 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 9e3c0a4a9e3589240a8dfdd6b9581484, type: 3}
+  m_Name: Turtle_4
+  m_EditorClassIdentifier: Assembly-CSharp::BattleSystem.SkillData
+  displayName: "\uC808\uB300 \uBC29\uC5B4"
+  cardSprite: {fileID: 21300000, guid: 08287945082f60743b9ed1b3ca0effd5, type: 3}
+  description: 
+  target: 3
+  bodyMotion:
+    frames:
+    - {fileID: 21300000, guid: 446914f19cd785a479b2a4323be4233a, type: 3}
+    - {fileID: 21300000, guid: 6f233d1c89c5e1245ba100ab481c9187, type: 3}
+    - {fileID: 21300000, guid: 48d84805bca696b4c8441febea004c8f, type: 3}
+    - {fileID: 21300000, guid: c3d0301cf6485f74db8147eb711251dd, type: 3}
+    - {fileID: 21300000, guid: 71aecf4f0cef5924aa8d123a343b4f5d, type: 3}
+    - {fileID: 21300000, guid: f3b0d04ac537ce64dabbfe3c30bac3a9, type: 3}
+    - {fileID: 21300000, guid: 36c2605c413d70245999e6506c4f8336, type: 3}
+    - {fileID: 21300000, guid: 1cb1fbc9531aff94e83290c74a83eeec, type: 3}
+    - {fileID: 21300000, guid: f71a64889a5b2a0469bf69359f374c48, type: 3}
+    - {fileID: 21300000, guid: a0f62c9902b21e343bc8bd8f1371b2e0, type: 3}
+    - {fileID: 21300000, guid: 5e828f2dcdf3e8a4e9d6290e40f86638, type: 3}
+    - {fileID: 21300000, guid: d94dd859d10de054997a2b2fddeda6c7, type: 3}
+    - {fileID: 21300000, guid: 3e0d1eabeb0d42745b60e2833a8c8ca8, type: 3}
+    - {fileID: 21300000, guid: c4ee569025cf1e54eb4fe764a2dfe75f, type: 3}
+    - {fileID: 21300000, guid: f23801d4091184e4999bebf2644d3362, type: 3}
+    - {fileID: 21300000, guid: 8d11bfa216d068c4caf324a6277bbae7, type: 3}
+    - {fileID: 21300000, guid: 301837d9a24c10644b081ed33c8516cb, type: 3}
+    - {fileID: 21300000, guid: 1ce35d794e0962f4689eb5169e6ebbf4, type: 3}
+    - {fileID: 21300000, guid: dcd9af6ee9ba2ff478354c27a8b66117, type: 3}
+    - {fileID: 21300000, guid: d4ca60e5ef78b1342a9d4413218e2d8f, type: 3}
+    - {fileID: 21300000, guid: 5b4a737082e2d1b418345426e777992a, type: 3}
+    - {fileID: 21300000, guid: 28b1c25d923e6034bb0a1d23133ce591, type: 3}
+    - {fileID: 21300000, guid: 0735e2f0cb535fa46becb1f777873ddf, type: 3}
+    - {fileID: 21300000, guid: 8a77570d38b7f5f4db192f67adbdbe0e, type: 3}
+    - {fileID: 21300000, guid: f065d2a4e05d91c40a6a114ef2fa1054, type: 3}
+    - {fileID: 21300000, guid: 8007b5685a5efd0499c10d29ccce1cd4, type: 3}
+    - {fileID: 21300000, guid: b4f3701bee0248247bbe72c91e330b20, type: 3}
+    - {fileID: 21300000, guid: bac4a53379f5024439037036f16b1631, type: 3}
+    - {fileID: 21300000, guid: 63fdfaf6ce577d341b4b851038555a9f, type: 3}
+    secondsPerFrame: 0.075
+  castEffect:
+    frames: []
+    secondsPerFrame: 0.1
+  impactEffect:
+    frames: []
+    secondsPerFrame: 0.1
+  impactFraction: 0.65
+  exactImpactFrame: 25
+  effectStartFrame: 0
+  impactEffectHitFrame: 0
+  projectileLaunchFrame: 0
+  effectSize: 370
+  projectileSprite: {fileID: 0}
+  projectileSeconds: 0.35
+  projectileSize: 180
+  moveToTarget: 0
+  moveSeconds: 0.3
+  stopDistance: 140
+  teleportOnFrames: 0
+  teleportDepartureFrame: 14
+  teleportImpactFrame: 24
+  teleportReturnFrame: 28
+  effects:
+  - type: 2
+    target: 0
+    amount: 50
+    durationTurns: 1
+  sound: {fileID: 8300000, guid: f24193ccb9e01e749b33aa931ae3cc2e, type: 3}
+  soundVolume: 0.8
