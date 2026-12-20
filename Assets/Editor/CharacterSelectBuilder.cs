@@ -35,11 +35,13 @@ public static class CharacterSelectBuilder
     private const string CharacterFolder = DataFolder + "/Characters", SectorFolder = DataFolder + "/Sectors";
     private const int RosterSlotCount = 8;
 
-    private static readonly Color Background = new Color(.065f, .068f, .072f), CardIdle = new Color(.11f, .115f, .12f);
-    private static readonly Color Inset = new Color(.075f, .078f, .082f), LineColor = new Color(.25f, .26f, .27f);
-    private static readonly Color FrameIdle = new Color(.27f, .28f, .29f), TabColor = new Color(.36f, .37f, .38f);
-    private static readonly Color Accent = new Color(.86f, .16f, .16f), AccentDark = new Color(.42f, .07f, .08f);
-    private static readonly Color TextLight = new Color(.9f, .89f, .87f), TextDim = new Color(.62f, .63f, .63f);
+    // 폐허가 된 실험실 테마: 금 간 콘크리트 위의 낡은 패널, 핏빛 강조색, 번진 얼룩(RuinedLabArt)
+    private static readonly Color Background = new Color(.05f, .048f, .046f), CardIdle = new Color(.075f, .072f, .068f, .84f);
+    private static readonly Color CardActive = new Color(.3f, .045f, .04f, .88f);
+    private static readonly Color Inset = new Color(.035f, .033f, .031f, .88f), LineColor = new Color(.34f, .32f, .3f, .85f);
+    private static readonly Color FrameIdle = new Color(.4f, .38f, .35f), TabColor = new Color(.3f, .285f, .27f);
+    private static readonly Color Accent = new Color(.66f, .08f, .065f), AccentDark = new Color(.3f, .035f, .03f);
+    private static readonly Color TextLight = new Color(.88f, .86f, .81f), TextDim = new Color(.62f, .6f, .56f);
 
     [MenuItem("Tools/Character Select/Create Sample Data")]
     public static void CreateSampleDataMenu()
@@ -54,9 +56,16 @@ public static class CharacterSelectBuilder
 
         var screen = L.Rect(root.transform, "StartGameScreen", 0, 0, 0, 0); L.Stretch(screen);
         screen.gameObject.AddComponent<Image>().color = Background; // 뒤쪽 클릭 차단 겸 배경
+        var wall = L.Rect(screen, "ConcreteWall", 0, 0, 0, 0); L.Stretch(wall);
+        var wallImage = wall.gameObject.AddComponent<RawImage>(); wallImage.raycastTarget = false;
+        wallImage.texture = RuinedLabArt.Concrete; wallImage.color = new Color(.7f, .68f, .66f); wallImage.uvRect = new Rect(0, 0, 3f, 1.7f);
         var layout = L.Rect(screen, "Layout", 0, 0, 1920, 1080);
         layout.anchorMin = layout.anchorMax = layout.pivot = Vector2.one * .5f;
         layout.anchoredPosition = Vector2.zero;
+        // 벽에 번진 얼룩(패널 뒤)
+        Stain(layout, 4, 300, 1000, 900, 0, .8f);
+        Stain(layout, 3, 1050, 120, 420, 0, .7f);
+        Stain(layout, 0, 1700, 960, 620, 30, .6f);
 
         var select = screen.gameObject.AddComponent<CharacterSelectScreen>();
         select.roster = LoadAll<CharacterData>(CharacterFolder);
@@ -93,6 +102,15 @@ public static class CharacterSelectBuilder
         select.deployButton = L.AttachButton(deploy);
         var deployColors = select.deployButton.colors; deployColors.disabledColor = new Color(.38f, .38f, .38f); select.deployButton.colors = deployColors;
 
+        // 패널 위로 번진 옅은 얼룩(클릭은 통과)
+        Stain(layout, 3, 1760, 230, 300, 0, .55f);
+        Stain(layout, 1, 250, 650, 260, 70, .45f);
+        Stain(layout, 2, 900, 220, 220, 140, .4f);
+
+        // 실행 중 색
+        select.accent = Accent; select.frameIdle = FrameIdle; select.cardIdle = CardIdle; select.cardActive = CardActive;
+        select.pipOff = new Color(.2f, .19f, .18f); select.lockedFrame = new Color(.2f, .12f, .11f); select.lockedText = new Color(.58f, .14f, .12f);
+
         menu.startScreen = screen.gameObject;
         menu.newGameButton = select.deployButton;
         menu.startStatusText = select.hintText;
@@ -106,10 +124,11 @@ public static class CharacterSelectBuilder
         var card = new CharacterSelectScreen.PartyCard();
         card.background = rect.gameObject.AddComponent<Image>();
         card.background.color = CardIdle; card.background.raycastTarget = false;
+        Slab(rect, w, h, index * 7 + 1);
 
         L.Image(rect, "PortraitBack", 18, 62, w - 36, 296, Inset);
         card.portrait = L.Image(rect, "Portrait", 18, 62, w - 36, 296, Color.white);
-        card.portrait.preserveAspect = true; card.portrait.enabled = false;
+        card.portrait.preserveAspect = true; card.portrait.enabled = false; CenterPivot(card.portrait.rectTransform);
         card.portraitPlaceholder = TextAt(rect, "PortraitPlaceholder", "빈 슬롯", 18, 62, w - 36, 296, 34, TextDim, TextAnchor.MiddleCenter);
 
         var details = L.Rect(rect, "Details", 0, 370, w, h - 370);
@@ -139,7 +158,7 @@ public static class CharacterSelectBuilder
         var slot = new CharacterSelectScreen.RosterSlot { root = rect.gameObject };
         rect.gameObject.AddComponent<Image>().color = Inset;
         slot.portrait = L.Image(rect, "Portrait", 6, 6, size - 12, size - 12, Color.white);
-        slot.portrait.preserveAspect = true; slot.portrait.enabled = false;
+        slot.portrait.preserveAspect = true; slot.portrait.enabled = false; CenterPivot(slot.portrait.rectTransform);
         slot.placeholder = TextAt(rect, "Placeholder", "", 6, 6, size - 12, size - 12, 18, TextLight, TextAnchor.MiddleCenter);
         slot.frame = Frame(rect, "Frame", 0, 0, size, size, 4, FrameIdle);
         slot.checkMark = L.Poly(rect, "CheckMark", new[] { new Vector2(size - 46, size), new Vector2(size, size - 46), new Vector2(size, size) }, Accent).gameObject;
@@ -152,6 +171,7 @@ public static class CharacterSelectBuilder
     {
         var panel = L.Rect(parent, "SectorPanel", x, y, w, h);
         panel.gameObject.AddComponent<Image>().color = CardIdle;
+        Slab(panel, w, h, 99);
         Frame(panel, "Frame", 0, 0, w, h, 3, FrameIdle);
         select.sectorNameText = TextAt(panel, "SectorName", "", 28, 8, w - 56, 72, 42, TextLight, TextAnchor.MiddleLeft);
         select.sectorNameText.fontStyle = FontStyle.Bold;
@@ -221,7 +241,39 @@ public static class CharacterSelectBuilder
     {
         var shape = L.Rect(parent, name, x, y, w, h).gameObject.AddComponent<MenuShape>();
         shape.outlineWidth = width; shape.color = color; shape.raycastTarget = false;
+        shape.wear = .5f; shape.wearSeed = (parent.name + name).GetHashCode(); // 군데군데 벗겨진 테두리
         return shape;
+    }
+
+    // preserveAspect 그림은 피벗 쪽으로 붙으므로, 칸 가운데에 오도록 피벗을 가운데로 옮긴다(위치는 그대로)
+    private static void CenterPivot(RectTransform rect)
+    {
+        var size = rect.sizeDelta;
+        rect.pivot = new Vector2(.5f, .5f);
+        rect.anchoredPosition += new Vector2(size.x * .5f, -size.y * .5f);
+    }
+
+    // 패널에 콘크리트 질감을 한 겹(패널마다 다른 부분)
+    private static RawImage Slab(Transform parent, float w, float h, int seed)
+    {
+        var rect = L.Rect(parent, "Concrete", 0, 0, w, h);
+        rect.SetSiblingIndex(0);
+        var image = rect.gameObject.AddComponent<RawImage>(); image.raycastTarget = false;
+        image.texture = RuinedLabArt.Concrete; image.color = new Color(.5f, .48f, .46f, .42f);
+        var r = new System.Random(seed);
+        image.uvRect = new Rect((float)r.NextDouble(), (float)r.NextDouble(), w / 512f, h / 512f);
+        return image;
+    }
+
+    // 얼룩 하나. (x, y)는 가운데 위치(1920x1080 기준), rotation은 도 단위.
+    private static RawImage Stain(Transform parent, int variant, float x, float y, float size, float rotation, float alpha)
+    {
+        var rect = L.Rect(parent, "Stain" + (variant + 1), 0, 0, size, size);
+        rect.pivot = new Vector2(.5f, .5f); rect.anchoredPosition = new Vector2(x, -y);
+        rect.localEulerAngles = new Vector3(0, 0, rotation);
+        var image = rect.gameObject.AddComponent<RawImage>(); image.raycastTarget = false;
+        image.texture = RuinedLabArt.Stains[variant]; image.color = new Color(1, 1, 1, alpha);
+        return image;
     }
 
     private static Text TextAt(Transform parent, string name, string text, float x, float y, float w, float h, int size, Color color, TextAnchor anchor)

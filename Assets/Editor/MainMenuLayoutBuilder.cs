@@ -50,17 +50,14 @@ public static class MainMenuLayoutBuilder
         AddImageSlot(map, "MapImage", "맵", 64);
         Border(map, "MapBorder", Ink, 3);
         screen.startButton = MenuButton(design, "StartGameButton", "게임 시작", .53f, .13f, .93f, .31f, 48);
-        var additional = Region(design, "AdditionalMenuArea", .53f, .37f, .93f, .59f, new Color(.54f,.54f,.55f));
-        Border(additional, "AdditionalMenuBorder", Ink, 3);
-        screen.additionalMenuText = Label(additional.transform, "AdditionalMenuLabel", "추가 메뉴", 35, Ink);
-        screen.loadButton = MenuButton(design, "LoadGameButton", "로드", .54f, .68f, .71f, .89f, 40);
+        // 예전 '추가 메뉴' 자리 = 캐릭터 관리 창, 예전 '캐릭터'(그 전엔 '로드') 자리 = 도감
+        screen.charactersButton = MenuButton(design, "CharactersButton", "캐릭터", .53f, .37f, .93f, .59f, 48);
+        screen.additionalMenuText = null;
+        screen.loadButton = null;
+        screen.codexButton = MenuButton(design, "CodexButton", "도감", .54f, .68f, .71f, .89f, 40);
         screen.settingsButton = MenuButton(design, "SettingsButton", "설정", .76f, .68f, .93f, .89f, 40);
 
-        var logoRect = Rect(design, "LogoArea", 1350, 112, 510, 480);
-        var logo = logoRect.gameObject.AddComponent<MenuShape>(); logo.ellipse = true; logo.color = new Color(.06f,.063f,.067f); logo.raycastTarget = false;
-        AddImageSlot(logo, "LogoImage", "로고", 64);
-        var logoBorder = Rect(logoRect, "LogoBorder", 0, 0, 510, 480).gameObject.AddComponent<MenuShape>();
-        logoBorder.ellipse = true; logoBorder.outlineWidth = 4; logoBorder.color = new Color(.58f,.57f,.57f); logoBorder.raycastTarget = false;
+        AddWallLogo(design);
         var quit = Poly(design, "QuitButton", new[] { new Vector2(1370, 645), new Vector2(1816, 730), new Vector2(1794, 936), new Vector2(1364, 810) }, new Color(.075f,.078f,.083f));
         Border(quit, "QuitBorder", new Color(.57f,.56f,.56f), 3);
         Label(quit.transform, "QuitLabel", "나가기", 54, new Color(.77f,.76f,.76f));
@@ -85,6 +82,60 @@ public static class MainMenuLayoutBuilder
         EditorSceneManager.SaveScene(scene);
         AssetDatabase.SaveAssets();
         Debug.Log("MAIN_MENU_LAYOUT_INSTALLED");
+    }
+
+    public const string LogoPath = "Assets/GameFolder/Textures/pixel-art4x.png";
+    // 오른쪽 벽의 원근(소실점 약 (-490, 336))에 맞춘 로고 네 꼭짓점: 왼쪽 위, 오른쪽 위, 오른쪽 아래, 왼쪽 아래 (1920x1080, 위가 0)
+    // 로고 그림 비율(약 1.41:1)에 맞춰, 예전 자리(1350~1860)의 위·아래 선을 따라 양옆을 10%씩 줄였다.
+    private static readonly Vector2[] WallLogoCorners = { new Vector2(1401, 196.2f), new Vector2(1809, 165.8f), new Vector2(1809, 528.7f), new Vector2(1401, 494.3f) };
+
+    // 벽에 붙은 게임 로고 + 벽에 드리운 그림자. 이미 있으면 다시 만든다.
+    internal static void AddWallLogo(Transform design)
+    {
+        foreach (var old in new[] { "WallLogoShadow", "WallLogo" }) { var t = design.Find(old); if (t != null) Object.DestroyImmediate(t.gameObject); }
+        var texture = AssetDatabase.LoadAssetAtPath<Texture2D>(LogoPath);
+        var uv = LogoContentUV(LogoPath);
+        var shadow = WallQuad(design, "WallLogoShadow", texture, new Color(0f, 0f, 0f, .6f));
+        ((RectTransform)shadow.transform).anchoredPosition += new Vector2(7f, -9f);
+        shadow.uvRect = uv;
+        WallQuad(design, "WallLogo", texture, new Color(.93f, .92f, .97f)).uvRect = uv;
+        // 그림자가 메뉴 버튼보다 뒤, 로고는 그 위에 오도록 벽(RightWall) 바로 다음 순서에 둔다.
+        var wall = design.Find("RightWall");
+        int index = wall != null ? wall.GetSiblingIndex() + 1 : 0;
+        foreach (var seam in new[] { "WallSeam", "LeftFloorSeam", "RightFloorSeam", "Floor" }) { var t = design.Find(seam); if (t != null) index = Mathf.Max(index, t.GetSiblingIndex() + 1); }
+        shadow.transform.SetSiblingIndex(index);
+        design.Find("WallLogo").SetSiblingIndex(index + 1);
+    }
+    // 로고 그림 둘레의 투명한 여백을 잘라낸 부분(UV). 파일을 직접 읽으므로 텍스처의 Read/Write 설정과 상관없다.
+    private static Rect LogoContentUV(string path)
+    {
+        var tex = new Texture2D(2, 2);
+        if (!tex.LoadImage(System.IO.File.ReadAllBytes(path))) return new Rect(0, 0, 1, 1);
+        int minX = tex.width, minY = tex.height, maxX = -1, maxY = -1;
+        var px = tex.GetPixels32();
+        for (int y = 0; y < tex.height; y++)
+            for (int x = 0; x < tex.width; x++)
+                if (px[y * tex.width + x].a > 8) { minX = Mathf.Min(minX, x); maxX = Mathf.Max(maxX, x); minY = Mathf.Min(minY, y); maxY = Mathf.Max(maxY, y); }
+        float w = tex.width, h = tex.height;
+        Object.DestroyImmediate(tex);
+        if (maxX < 0) return new Rect(0, 0, 1, 1);
+        const int pad = 2;
+        minX = Mathf.Max(0, minX - pad); minY = Mathf.Max(0, minY - pad);
+        maxX = Mathf.Min((int)w - 1, maxX + pad); maxY = Mathf.Min((int)h - 1, maxY + pad);
+        return new Rect(minX / w, minY / h, (maxX + 1 - minX) / w, (maxY + 1 - minY) / h);
+    }
+
+    private static PerspectiveImage WallQuad(Transform parent, string name, Texture texture, Color color)
+    {
+        Vector2 min = WallLogoCorners[0], max = WallLogoCorners[0];
+        foreach (var p in WallLogoCorners) { min = Vector2.Min(min, p); max = Vector2.Max(max, p); }
+        var rect = Rect(parent, name, min.x, min.y, max.x - min.x, max.y - min.y);
+        var image = rect.gameObject.AddComponent<PerspectiveImage>();
+        image.Texture = texture; image.color = color; image.raycastTarget = false;
+        image.corners = new Vector2[4];
+        for (int i = 0; i < 4; i++)
+            image.corners[i] = new Vector2((WallLogoCorners[i].x - min.x) / (max.x - min.x), 1 - (WallLogoCorners[i].y - min.y) / (max.y - min.y));
+        return image;
     }
 
     private static Vector2 Project(float u, float v) => Vector2.Lerp(Vector2.Lerp(TL, TR, u), Vector2.Lerp(BL, BR, u), v);
@@ -135,7 +186,16 @@ public static class MainMenuLayoutBuilder
         text.alignment = TextAnchor.MiddleCenter; text.raycastTarget = false;
         text.horizontalOverflow = HorizontalWrapMode.Wrap; text.verticalOverflow = VerticalWrapMode.Truncate;
         rect.gameObject.AddComponent<MenuLabelFont>();
+        // 비스듬한 판(MenuShape) 위의 글자는 판의 원근에 맞춰 휘게 한다
+        var surface = parent.GetComponent<MenuShape>();
+        if (surface != null && !surface.ellipse && surface.corners != null && surface.corners.Length == 4 && IsInDesign(parent))
+            rect.gameObject.AddComponent<WallTextWarp>();
         return text;
+    }
+    private static bool IsInDesign(Transform t)
+    {
+        for (; t != null; t = t.parent) if (t.name == "SketchLayout") return true;
+        return false;
     }
     internal static RectTransform Rect(Transform parent, string name, float x, float y, float w, float h)
     {

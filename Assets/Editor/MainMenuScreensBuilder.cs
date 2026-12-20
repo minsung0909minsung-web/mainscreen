@@ -52,6 +52,9 @@ public static class MainMenuScreensBuilder
         menu.loadStatusText = Title(load, board, "Status", "불러올 슬롯을 선택하세요.", .08f, .76f, .92f, .86f, 30);
         menu.loadBackButton = MenuButton(load, board, "BackButton", "뒤로 (Esc)", .08f, .87f, .42f, .97f, 32);
 
+        // 캐릭터 관리 창 (SUBJECT ARCHIVE)
+        CharacterArchiveInstaller.Build(root, menu);
+
         // 나가기 확인 (메인 화면 위에 겹쳐서 표시)
         var dialog = new[] { new Vector2(620, 330), new Vector2(1300, 305), new Vector2(1290, 760), new Vector2(632, 785) };
         var quit = Board(root, "QuitConfirmScreen", dialog, true);

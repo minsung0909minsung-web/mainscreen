@@ -29,7 +29,7 @@ public class SettingsMenu : MonoBehaviour
     [Tooltip("선택된 탭 버튼에 켜지는 표시(빨간 막대 등). 비워도 된다.")]
     public GameObject[] tabMarkers = new GameObject[0];
     public int CurrentTab { get; private set; }
-    private static readonly Color SelectedText = new Color(.95f, .93f, .92f), IdleText = new Color(.62f, .64f, .67f);
+    private static readonly Color SelectedText = new Color(.97f, .98f, 1f), IdleText = new Color(.62f, .7f, .96f);
 
     private readonly List<Vector2Int> resolutions = new List<Vector2Int>();
     private readonly List<InputAction> suspendedActions = new List<InputAction>();
@@ -62,7 +62,7 @@ public class SettingsMenu : MonoBehaviour
         if (previousFullscreen != null) previousFullscreen.onClick.AddListener(ToggleFullscreen);
         if (cancelButton != null) cancelButton.onClick.AddListener(Cancel);
         applyDisplayButton.onClick.AddListener(ApplyDisplay);
-        resetButton.onClick.AddListener(() => { GameSettings.ResetAudio(); Refresh(); status.text = "Audio restored."; });
+        resetButton.onClick.AddListener(() => { GameSettings.ResetAudio(); Refresh(); status.text = "소리 설정을 초기화했습니다."; });
         for (int i = 0; i < tabButtons.Length; i++)
         {
             int tab = i;
@@ -173,13 +173,13 @@ public class SettingsMenu : MonoBehaviour
         var size = resolutions[resolutionIndex];
         GameSettings.Current.width = size.x; GameSettings.Current.height = size.y; GameSettings.Current.fullscreen = fullscreen;
         GameSettings.ApplyDisplay(); GameSettings.Save();
-        status.text = Application.isEditor ? "Display saved. Test fullscreen in a standalone build." : "Display settings applied.";
+        status.text = Application.isEditor ? "화면 설정 저장됨. 전체 화면은 빌드에서 확인하세요." : "화면 설정을 적용했습니다.";
     }
     private void RefreshDisplay()
     {
         var size = resolutions[resolutionIndex];
         resolutionLabel.text = size.x + " x " + size.y;
-        fullscreenLabel.text = fullscreen ? "FULLSCREEN" : "WINDOWED";
+        fullscreenLabel.text = fullscreen ? "전체 화면" : "창";
     }
     // 슬라이더를 드래그하는 동안 매 틱 디스크에 쓰지 않도록 저장은 Close/OnDestroy에서 한 번만 한다.
     private void LiveChanged(TMP_Text label, float value) { GameSettings.ApplyLive(); SetPercent(label, value); }

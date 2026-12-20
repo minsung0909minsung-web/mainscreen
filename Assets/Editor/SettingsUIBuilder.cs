@@ -5,26 +5,22 @@ using UnityEngine;
 using UnityEngine.UI;
 
 // The generated prefab contains ordinary editable uGUI objects, not runtime-drawn UI.
-// Layout follows the "SYSTEM SETTINGS" terminal reference: header, category list on the left,
-// option rows on the right, footer with reset / cancel / apply. Opens with SettingsCrtTransition.
+// 구성: 머리글, 왼쪽 카테고리, 오른쪽 설정 줄, 아래 초기화/취소/적용. SettingsCrtTransition으로 열린다.
+// 디자인은 파란 브라운관 메뉴 스타일(BlueCrtStyle).
 public static class SettingsUIBuilder
 {
     public const string PrefabPath = "Assets/GameFolder/SettingsUI.prefab";
     // 프리팹을 이 버전보다 예전 방식으로 만들었으면 에디터가 열릴 때 한 번 자동으로 다시 만든다.
-    public const int LayoutVersion = 3;
+    public const int LayoutVersion = 5;
 
-    private static readonly Color PanelFill = new Color(.082f, .089f, .102f, 1f);
-    private static readonly Color HeaderFill = new Color(.105f, .113f, .13f);
-    private static readonly Color Red = new Color(.86f, .28f, .27f);
-    private static readonly Color RedText = new Color(.93f, .47f, .44f);
-    private static readonly Color Line = new Color(.19f, .205f, .23f);
-    private static readonly Color BoxFill = new Color(.1f, .108f, .125f);
-    private static readonly Color BoxEdge = new Color(.24f, .26f, .29f);
-    private static readonly Color TextColor = new Color(.80f, .82f, .85f);
-    private static readonly Color Dim = new Color(.52f, .55f, .58f);
+    // 파란 CRT 스타일(BlueCrtStyle): 흰 픽셀 글자, 상자 없는 글자 버튼, 선택 항목 앞의 '>' 표시
+    private static readonly Color TextColor = BlueCrtStyle.Text;
+    private static readonly Color Dim = BlueCrtStyle.Dim;
+    private static readonly Color Line = BlueCrtStyle.Line;
+    private static readonly Color Hover = new Color(1, 1, 1, .13f), Pressed = new Color(1, 1, 1, .26f);
 
-    private const float W = 1536, H = 852, HeaderH = 108, FooterY = 750, SideW = 390;
-    private const float ContentX = 436, ContentR = 1494, SelectorX = 982, FirstRow = 234, RowStep = 86;
+    private const float W = 1536, H = 852, Bezel = 10, HeaderH = 150, FooterY = 750, SideW = 390;
+    private const float ContentX = 436, ContentR = 1494, SelectorX = 982, FirstRow = 270, RowStep = 92;
 
     [MenuItem("Tools/Game Settings/Create or Rebuild Settings Prefab")]
     public static void Build()
@@ -42,88 +38,81 @@ public static class SettingsUIBuilder
         menu.transition = fx;
 
         // Legacy shortcut kept (hidden by the main menu) so scene overrides stay valid.
-        menu.openButton = Button(root.transform, "OpenSettingsButton", "SETTINGS", 0, 0, 220, 64, 22, out _);
+        menu.openButton = Button(root.transform, "OpenSettingsButton", "설정", 0, 0, 220, 64, 33, out _);
         var triggerRect = (RectTransform)menu.openButton.transform;
         triggerRect.anchorMin = triggerRect.anchorMax = new Vector2(1, 1);
         triggerRect.pivot = new Vector2(1, 1); triggerRect.anchoredPosition = new Vector2(-32, -32);
 
-        var overlay = Box(root.transform, "SettingsModal", new Color(0, 0, 0, .9f), 0, 0, 0, 0);
-        Stretch((RectTransform)overlay.transform); menu.modal = overlay.gameObject; fx.overlay = overlay;
+        // 뒤의 메뉴가 비쳐 보이도록 옅게만 어둡게 한다(팝업 창 느낌)
+        var overlay = Box(root.transform, "SettingsModal", new Color(0, 0, 0, .45f), 0, 0, 0, 0);
+        Stretch((RectTransform)overlay.transform); menu.modal = overlay.gameObject; fx.overlay = overlay; fx.overlayAlpha = .45f;
 
-        // CRT power-on line (bright core + soft glow)
+        // CRT power-on line (bright core + soft glow): 파란 화면이 켜지는 흰빛
         var line = Centered(overlay.transform, "CrtLine", W, 18);
         fx.line = line; fx.lineGroup = line.gameObject.AddComponent<CanvasGroup>(); fx.lineGroup.blocksRaycasts = false;
-        var lineGlow = Box(line, "Glow", new Color(1f, .3f, .28f, .28f), 0, 0, 0, 0); Stretch(lineGlow.rectTransform); lineGlow.raycastTarget = false;
-        var lineCore = Box(line, "Core", new Color(1f, .62f, .58f), 0, 0, 0, 0); lineCore.raycastTarget = false;
+        var lineGlow = Box(line, "Glow", new Color(.45f, .6f, 1f, .32f), 0, 0, 0, 0); Stretch(lineGlow.rectTransform); lineGlow.raycastTarget = false;
+        var lineCore = Box(line, "Core", new Color(.9f, .95f, 1f), 0, 0, 0, 0); lineCore.raycastTarget = false;
         Stretch(lineCore.rectTransform); lineCore.rectTransform.offsetMin = new Vector2(0, 7); lineCore.rectTransform.offsetMax = new Vector2(0, -7);
         line.gameObject.SetActive(false);
 
-        // Window
+        // Window = 팝업 창: 그림자 + 밝은 바깥 테두리 + 진한 안쪽 선 + 파란 화면
         var panel = Centered(overlay.transform, "SettingsPanel", W, H);
         fx.panel = panel; fx.panelGroup = panel.gameObject.AddComponent<CanvasGroup>();
-        for (int i = 3; i >= 1; i--)
-        {
-            var glow = Box(panel, "Glow" + i, new Color(.9f, .2f, .2f, .07f), 0, 0, 0, 0); glow.raycastTarget = false;
-            Inset(glow.rectTransform, -i * 7);
-        }
-        var border = Box(panel, "Border", Red, 0, 0, 0, 0); Stretch(border.rectTransform);
-        var fill = Box(panel, "Fill", PanelFill, 0, 0, 0, 0); Inset(fill.rectTransform, 2);
+        var shadow = Box(panel, "Shadow", new Color(0, 0, 0, .5f), 0, 0, 0, 0); Stretch(shadow.rectTransform);
+        shadow.rectTransform.offsetMin = new Vector2(16, -16); shadow.rectTransform.offsetMax = new Vector2(16, -16); shadow.raycastTarget = false;
+        var frame = Box(panel, "Frame", new Color(.84f, .89f, 1f), 0, 0, 0, 0); Stretch(frame.rectTransform);
+        var frameInner = Box(panel, "FrameInner", new Color(.03f, .06f, .32f), 0, 0, 0, 0); Inset(frameInner.rectTransform, 6);
+        var screen = Rect(panel, "Screen", 0, 0, 0, 0); Inset(screen, Bezel);
+        var screenImage = screen.gameObject.AddComponent<RawImage>(); screenImage.texture = BlueCrtStyle.ScreenTexture; screenImage.raycastTarget = false;
 
-        // Header
-        Box(panel, "Header", HeaderFill, 2, 2, W - 4, HeaderH - 2).raycastTarget = false;
-        Box(panel, "HeaderAccent", Red, 2, 2, 8, HeaderH - 2).raycastTarget = false;
-        Label(panel, "Title", "SYSTEM SETTINGS", 54, 0, 700, HeaderH, 44, TextColor, true);
-        var terminal = Label(panel, "TerminalId", "TERMINAL // 07", 1120, 22, 300, 30, 19, Dim); terminal.characterSpacing = 8;
-        var connected = Label(panel, "Connected", "CONNECTED", 1120, 56, 300, 30, 19, RedText); connected.characterSpacing = 8;
-        menu.closeButton = Button(panel, "CloseButton", "X", 1460, 28, 52, 52, 26, out _);
-        Box(panel, "HeaderLine", Line, 2, HeaderH, W - 4, 2).raycastTarget = false;
+        // Header: "설정 >" + 버전
+        Label(panel, "Title", "설정  >", 64, 18, 600, 96, 66, TextColor);
+        Label(panel, "Version", BlueCrtStyle.Version, 68, 100, 300, 30, 22, Dim);
+        Label(panel, "TerminalId", "TERMINAL // 07", 1110, 40, 300, 30, 22, Dim);
+        Label(panel, "Connected", "CONNECTED", 1110, 76, 300, 30, 22, TextColor);
+        menu.closeButton = Button(panel, "CloseButton", "X", 1440, 36, 60, 60, 44, out _);
+        Box(panel, "HeaderLine", Line, 40, HeaderH, W - 80, 2).raycastTarget = false;
 
         // Sidebar categories
-        Box(panel, "SidebarLine", Line, SideW, HeaderH, 2, FooterY - HeaderH).raycastTarget = false;
+        Box(panel, "SidebarLine", Line, SideW, HeaderH + 20, 2, FooterY - HeaderH - 40).raycastTarget = false;
         menu.tabButtons = new UnityEngine.UI.Button[2];
         menu.tabMarkers = new GameObject[2];
-        string[] tabs = { "DISPLAY", "AUDIO" };
+        string[] tabs = { "화면", "소리" }, names = { "DISPLAY", "AUDIO" };
         for (int i = 0; i < tabs.Length; i++)
-        {
-            float y = 130 + i * 106;
-            menu.tabButtons[i] = Tab(panel, tabs[i] + "Tab", tabs[i], y, out menu.tabMarkers[i]);
-            Box(panel, tabs[i] + "Divider", Line, 16, y + 98, SideW - 34, 2).raycastTarget = false;
-        }
+            menu.tabButtons[i] = Tab(panel, names[i] + "Tab", tabs[i], 182 + i * 92, out menu.tabMarkers[i]);
 
         // Pages
         var display = Rect(panel, "DisplayPage", 0, 0, W, H);
-        Section(display, "DISPLAY CONFIGURATION");
-        Row(display, "WindowMode", "WINDOW MODE", 0);
-        menu.fullscreenLabel = Selector(display, "WindowModeSelector", 0, "FULLSCREEN", out menu.previousFullscreen, out menu.fullscreenButton);
-        Row(display, "Resolution", "RESOLUTION", 1);
+        Section(display, "SYSTEM: DISPLAY CONFIGURATION");
+        Row(display, "WindowMode", "창 모드", 0);
+        menu.fullscreenLabel = Selector(display, "WindowModeSelector", 0, "전체 화면", out menu.previousFullscreen, out menu.fullscreenButton);
+        Row(display, "Resolution", "해상도", 1);
         menu.resolutionLabel = Selector(display, "ResolutionSelector", 1, "1920 x 1080", out menu.previousResolution, out menu.nextResolution);
 
         var audio = Rect(panel, "AudioPage", 0, 0, W, H);
-        Section(audio, "AUDIO CONFIGURATION");
-        Row(audio, "Master", "MASTER VOLUME", 0);
+        Section(audio, "SYSTEM: AUDIO CONFIGURATION");
+        Row(audio, "Master", "전체 음량", 0);
         menu.master = Slider(audio, "Master", 0, out menu.masterValue);
-        Row(audio, "BGM", "BGM VOLUME", 1);
+        Row(audio, "BGM", "배경 음악", 1);
         menu.bgm = Slider(audio, "BGM", 1, out menu.bgmValue);
-        Row(audio, "SFX", "SFX VOLUME", 2);
+        Row(audio, "SFX", "효과음", 2);
         menu.sfx = Slider(audio, "SFX", 2, out menu.sfxValue);
         audio.gameObject.SetActive(false);
         menu.tabPages = new[] { display.gameObject, audio.gameObject };
 
-        // Footer
-        Box(panel, "FooterLine", Line, 2, FooterY, W - 4, 2).raycastTarget = false;
-        menu.resetButton = TextButton(panel, "ResetAudio", "RESET AUDIO", 24, FooterY + 14, 300, 74);
-        menu.status = Label(panel, "Status", "", 340, FooterY + 14, 590, 74, 19, Dim);
+        // Footer: 참고 화면의 '끝내기 / 설정'처럼 아래 모서리에 글자 버튼
+        menu.resetButton = TextButton(panel, "ResetAudio", "소리 초기화", 40, FooterY + 14, 300, 74);
+        menu.status = Label(panel, "Status", "", 350, FooterY + 14, 560, 74, 22, Dim);
         menu.status.alignment = TextAlignmentOptions.MidlineRight;
         menu.status.textWrappingMode = TextWrappingModes.Normal;
-        menu.cancelButton = Button(panel, "CancelButton", "CANCEL", 954, FooterY + 12, 238, 66, 26, out _);
-        menu.applyDisplayButton = Button(panel, "ApplyButton", "APPLY  >", 1212, FooterY + 12, 298, 66, 28, out _,
-            new Color(.5f, .15f, .17f), Red, new Color(.66f, .2f, .22f), new Color(.38f, .1f, .12f));
+        menu.cancelButton = Button(panel, "CancelButton", "취소", 1000, FooterY + 14, 200, 70, 44, out _);
+        menu.applyDisplayButton = Button(panel, "ApplyButton", "적용  >", 1220, FooterY + 14, 270, 70, 44, out _);
 
         // CRT texture over the window: fine scanlines + a bright band that sweeps while it opens
-        var scan = Rect(panel, "Scanlines", 0, 0, 0, 0); Stretch(scan);
+        var scan = Rect(panel, "Scanlines", 0, 0, 0, 0); Inset(scan, Bezel);
         var scanImage = scan.gameObject.AddComponent<RawImage>(); scanImage.raycastTarget = false;
-        scanImage.texture = ScanlineTexture(); scanImage.uvRect = new UnityEngine.Rect(0, 0, 1, H / 4f); scanImage.color = new Color(1, 1, 1, .5f);
-        var band = Box(panel, "ScanBand", new Color(1f, .45f, .42f, .09f), 0, 0, W, 70);
+        scanImage.texture = ScanlineTexture(); scanImage.uvRect = new UnityEngine.Rect(0, 0, 1, H / 4f); scanImage.color = new Color(1, 1, 1, .32f);
+        var band = Box(panel, "ScanBand", new Color(.75f, .85f, 1f, .08f), 0, 0, W, 70);
         band.raycastTarget = false; band.rectTransform.pivot = new Vector2(0, .5f);
         fx.scanBand = band.rectTransform; band.gameObject.SetActive(false);
 
@@ -244,9 +233,8 @@ public static class SettingsUIBuilder
     private static TMP_Text Label(Transform parent, string name, string text, float x, float y, float w, float h, float size, Color color, bool bold = false)
     {
         var rect = Rect(parent, name, x, y, w, h); var label = rect.gameObject.AddComponent<TextMeshProUGUI>();
-        label.font = AssetDatabase.LoadAssetAtPath<TMP_FontAsset>("Assets/TextMesh Pro/Resources/Fonts & Materials/LiberationSans SDF.asset");
-        label.text = text; label.fontSize = size; label.color = color; label.alignment = TextAlignmentOptions.MidlineLeft;
-        if (bold) label.fontStyle = FontStyles.Bold;
+        label.font = BlueCrtStyle.TmpFont;
+        label.text = text; label.fontSize = BlueCrtStyle.Snap(size); label.color = color; label.alignment = TextAlignmentOptions.MidlineLeft;
         label.raycastTarget = false; label.textWrappingMode = TextWrappingModes.NoWrap; return label;
     }
     private static void Tint(UnityEngine.UI.Button button, Color normal, Color hover, Color pressed)
@@ -256,93 +244,84 @@ public static class SettingsUIBuilder
         colors.pressedColor = pressed; colors.disabledColor = normal * .6f; colors.colorMultiplier = 1; colors.fadeDuration = .06f;
         button.colors = colors;
     }
-    // Box button with a 2px edge; the fill child is the tinted graphic.
-    private static UnityEngine.UI.Button Button(Transform parent, string name, string text, float x, float y, float w, float h, float size,
-        out TMP_Text label, Color? fill = null, Color? edge = null, Color? hover = null, Color? pressed = null)
+    // 상자 없는 글자 버튼. 마우스를 올리거나 포커스되면 옅은 흰 띠가 깔린다.
+    private static UnityEngine.UI.Button Button(Transform parent, string name, string text, float x, float y, float w, float h, float size, out TMP_Text label)
     {
-        var edgeImage = Box(parent, name, edge ?? BoxEdge, x, y, w, h);
-        var fillImage = Box(edgeImage.transform, "Fill", Color.white, 0, 0, 0, 0); fillImage.raycastTarget = false;
-        Inset(fillImage.rectTransform, 2);
-        var button = edgeImage.gameObject.AddComponent<UnityEngine.UI.Button>(); button.targetGraphic = fillImage;
-        Tint(button, fill ?? BoxFill, hover ?? new Color(.17f, .18f, .21f), pressed ?? new Color(.32f, .13f, .14f));
-        label = Label(edgeImage.transform, "Label", text, 4, 0, w - 8, h, size, TextColor, true);
+        var hit = Box(parent, name, Color.white, x, y, w, h);
+        var button = hit.gameObject.AddComponent<UnityEngine.UI.Button>(); button.targetGraphic = hit;
+        Tint(button, new Color(1, 1, 1, 0), Hover, Pressed);
+        label = Label(hit.transform, "Label", text, 4, 0, w - 8, h, size, TextColor);
         label.alignment = TextAlignmentOptions.Center;
         return button;
     }
-    // Plain text button (no box), e.g. RESET in the footer.
     private static UnityEngine.UI.Button TextButton(Transform parent, string name, string text, float x, float y, float w, float h)
     {
         var hit = Box(parent, name, Color.white, x, y, w, h);
         var button = hit.gameObject.AddComponent<UnityEngine.UI.Button>(); button.targetGraphic = hit;
-        Tint(button, new Color(1, 1, 1, 0), new Color(1, 1, 1, .05f), new Color(.9f, .3f, .3f, .15f));
-        Label(hit.transform, "Label", text, 16, 0, w - 20, h, 26, TextColor, true);
+        Tint(button, new Color(1, 1, 1, 0), Hover, Pressed);
+        Label(hit.transform, "Label", text, 16, 0, w - 20, h, 44, TextColor);
         return button;
     }
+    // 카테고리: 현재 탭은 앞에 '>'가 붙는다(marker). 글자 색은 SettingsMenu.ShowTab이 바꾼다.
     private static UnityEngine.UI.Button Tab(Transform parent, string name, string text, float y, out GameObject marker)
     {
-        var hit = Box(parent, name, Color.white, 14, y, SideW - 32, 90);
+        var hit = Box(parent, name, Color.white, 36, y, SideW - 66, 80);
         var button = hit.gameObject.AddComponent<UnityEngine.UI.Button>(); button.targetGraphic = hit;
-        Tint(button, new Color(1, 1, 1, 0), new Color(1, 1, 1, .045f), new Color(.9f, .3f, .3f, .2f));
-        // 현재 탭은 빨간 Selected 표시로 보여 주므로, 포커스 색은 따로 칠하지 않는다.
+        Tint(button, new Color(1, 1, 1, 0), Hover, Pressed);
         var colors = button.colors; colors.selectedColor = colors.normalColor; button.colors = colors;
-        var selected = Box(hit.transform, "Selected", new Color(.36f, .15f, .16f, .85f), 0, 0, 0, 0); Stretch(selected.rectTransform);
-        selected.raycastTarget = false;
-        Box(selected.transform, "Bar", Red, 0, 0, 6, 90).raycastTarget = false;
+        var selected = Label(hit.transform, "Selected", ">", 14, 0, 40, 80, 44, TextColor);
         marker = selected.gameObject; marker.SetActive(false);
-        Label(hit.transform, "Label", text, 40, 0, SideW - 80, 90, 30, TextColor, true);
+        Label(hit.transform, "Label", text, 62, 0, SideW - 140, 80, 55, TextColor);
         return button;
     }
     private static float RowY(int row) => FirstRow + row * RowStep;
     private static void Section(Transform page, string text)
     {
-        var label = Label(page, "SectionTitle", text, ContentX, 132, 600, 40, 21, RedText, true);
-        label.characterSpacing = 6;
-        Box(page, "SectionLine", Line, ContentX - 6, 174, ContentR - ContentX + 6, 2).raycastTarget = false;
+        Label(page, "SectionTitle", text, ContentX, 176, 900, 40, 33, TextColor);
     }
     private static void Row(Transform page, string name, string title, int row)
     {
         float y = RowY(row);
-        Label(page, name + "Label", title, ContentX, y - 30, 500, 60, 26, TextColor);
-        Box(page, name + "Divider", Line, ContentX - 6, y + 42, ContentR - ContentX + 6, 2).raycastTarget = false;
+        Label(page, name + "Label", title, ContentX, y - 30, 500, 60, 44, TextColor);
     }
-    // "< value >" selector box on the right of a row.
+    // "<  value  >" 글자 선택기
     private static TMP_Text Selector(Transform page, string name, int row, string value, out UnityEngine.UI.Button previous, out UnityEngine.UI.Button next)
     {
         float y = RowY(row) - 30, w = ContentR - SelectorX;
-        var edge = Box(page, name, BoxEdge, SelectorX, y, w, 60); edge.raycastTarget = false;
-        var inside = Box(edge.transform, "Fill", BoxFill, 0, 0, 0, 0); Inset(inside.rectTransform, 2); inside.raycastTarget = false;
-        var text = Label(edge.transform, "Value", value, 70, 0, w - 140, 60, 26, TextColor, true);
-        text.alignment = TextAlignmentOptions.Center; text.characterSpacing = 4;
-        previous = Arrow(edge.transform, "Previous", "<", 0);
-        next = Arrow(edge.transform, "Next", ">", w - 64);
+        var area = Rect(page, name, SelectorX, y, w, 60);
+        var text = Label(area, "Value", value, 70, 0, w - 140, 60, 44, TextColor);
+        text.alignment = TextAlignmentOptions.Center;
+        previous = Arrow(area, "Previous", "<", 0);
+        next = Arrow(area, "Next", ">", w - 64);
         return text;
     }
     private static UnityEngine.UI.Button Arrow(Transform parent, string name, string glyph, float x)
     {
         var hit = Box(parent, name, Color.white, x, 0, 64, 60);
         var button = hit.gameObject.AddComponent<UnityEngine.UI.Button>(); button.targetGraphic = hit;
-        Tint(button, new Color(1, 1, 1, 0), new Color(1, 1, 1, .06f), new Color(.9f, .3f, .3f, .25f));
-        var label = Label(hit.transform, "Label", glyph, 0, 0, 64, 60, 26, RedText, true); label.alignment = TextAlignmentOptions.Center;
+        Tint(button, new Color(1, 1, 1, 0), Hover, Pressed);
+        var label = Label(hit.transform, "Label", glyph, 0, 0, 64, 60, 44, TextColor); label.alignment = TextAlignmentOptions.Center;
         return button;
     }
     private static UnityEngine.UI.Slider Slider(Transform page, string name, int row, out TMP_Text value)
     {
-        float y = RowY(row) - 22; const float w = 400;
+        float y = RowY(row) - 22; const float w = 340;
         var rect = Rect(page, name + "Slider", SelectorX, y, w, 44);
-        var background = Box(rect, "Track", new Color(.23f, .245f, .27f), 0, 20, w, 4);
-        var fillArea = Rect(rect, "FillArea", 8, 20, w - 16, 4);
+        var background = Box(rect, "Track", new Color(1, 1, 1, .28f), 0, 18, w, 8);
+        var fillArea = Rect(rect, "FillArea", 8, 18, w - 16, 8);
         // Slider drives the anchors, so extra width/height would extend beyond the track.
-        var fill = Box(fillArea, "Fill", Red, 0, 0, 0, 0);
-        var handleArea = Rect(rect, "HandleArea", 8, 7, w - 16, 30);
-        var handle = Box(handleArea, "Handle", new Color(.95f, .62f, .6f), 0, 0, 16, 0);
+        var fill = Box(fillArea, "Fill", TextColor, 0, 0, 0, 0);
+        var handleArea = Rect(rect, "HandleArea", 8, 7, w - 16, 30); // Slider가 손잡이 세로 앵커를 0~1로 맞추므로 높이 = 이 영역 높이
+        var handle = Box(handleArea, "Handle", Color.white, 0, 0, 16, 0);
         var handleRect = (RectTransform)handle.transform; handleRect.pivot = new Vector2(.5f, .5f);
-        handleRect.anchorMin = new Vector2(0, .2f); handleRect.anchorMax = new Vector2(0, .8f);
+        handleRect.anchorMin = new Vector2(0, .1f); handleRect.anchorMax = new Vector2(0, .9f);
         var slider = rect.gameObject.AddComponent<UnityEngine.UI.Slider>(); slider.fillRect = (RectTransform)fill.transform; slider.handleRect = handleRect; slider.targetGraphic = handle;
+        var sc = slider.colors; sc.highlightedColor = sc.selectedColor = new Color(.75f, .85f, 1f); slider.colors = sc;
         slider.minValue = 0; slider.maxValue = 1; slider.value = 1;
         // Hit target includes the whole slider row, not just the thin track.
         var hit = rect.gameObject.AddComponent<Image>(); hit.color = Color.clear;
         background.raycastTarget = fill.raycastTarget = false;
-        value = Label(page, name + "Value", "100%", ContentR - 96, y, 96, 44, 26, TextColor); value.alignment = TextAlignmentOptions.MidlineRight;
+        value = Label(page, name + "Value", "100%", ContentR - 130, y - 10, 130, 64, 44, TextColor); value.alignment = TextAlignmentOptions.MidlineRight;
         return slider;
     }
 }

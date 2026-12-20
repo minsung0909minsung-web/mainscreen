@@ -68,8 +68,10 @@ public static class MainMenuVerification
             Require(!settings.transform.Find("OpenSettingsButton").gameObject.activeSelf, "Duplicate settings shortcut");
             foreach (var node in menu.GetComponentsInChildren<Transform>(true)) Require(GameObjectUtility.GetMonoBehavioursWithMissingScriptCount(node.gameObject) == 0, "Missing script: " + node.name);
             foreach (var text in menu.GetComponentsInChildren<Text>(true)) Require(text.font != null && text.font.HasCharacter('맵'), "Korean font unavailable: " + text.name);
-            Require(menu.GetComponentsInChildren<MenuImageSlot>().Length == 2, "Map and logo image slots required");
-            Require(menu.startScreen && menu.loadScreen && menu.quitScreen && menu.newGameButton && menu.startBackButton && menu.loadBackButton
+            Require(menu.GetComponentsInChildren<MenuImageSlot>().Length == 1, "Map image slot required");
+            var wallLogo = menu.mainScreen.transform.Find("WallLogo")?.GetComponent<PerspectiveImage>();
+            Require(wallLogo != null && wallLogo.Texture != null, "Game logo must be on the wall");
+            Require(menu.startScreen && menu.loadScreen && menu.quitScreen && menu.archive && menu.charactersButton && menu.codexButton && menu.loadButton == null && menu.newGameButton && menu.startBackButton && menu.loadBackButton
                 && menu.quitConfirmButton && menu.quitCancelButton && menu.loadSlotButtons.Length == 3, "Sub screen references missing");
             ExpectPage(MainMenuScreen.MenuPage.Main);
         });
@@ -80,6 +82,15 @@ public static class MainMenuVerification
             Require(menu.characterSelect != null && menu.characterSelect.roster.Length >= 3, "Character roster missing");
             Require(!menu.newGameButton.interactable, "Deploy must stay locked until the party is full");
         });
+        // 잠긴 대원이 있을 때만: 눌러도 편성되지 않아야 한다
+        steps.Add(() =>
+        {
+            var select = menu.characterSelect;
+            int lockedIndex = System.Array.FindIndex(select.roster, c => !CharacterUnlocks.IsUnlocked(c));
+            if (lockedIndex < 0) return;
+            select.rosterSlots[lockedIndex].button.onClick.Invoke();
+            Require(select.SelectedIndices.Count == 0, "Locked character must not join the party");
+        });
         for (int i = 0; i < 3; i++) { int slot = i; Click(() => menu.characterSelect.rosterSlots[slot].button); }
         steps.Add(() => Require(menu.characterSelect.IsPartyFull && menu.newGameButton.interactable, "Party selection failed"));
         Screenshot("Logs/MainMenu-StartGame.png", 1920, 1080);
@@ -87,11 +98,39 @@ public static class MainMenuVerification
         steps.Add(() => Require(menu.startStatusText.text.Contains("준비 중") && RunSetup.Party.Count == 3, "New game feedback or party handoff missing"));
         Click(() => menu.startBackButton);
         steps.Add(() => ExpectPage(MainMenuScreen.MenuPage.Main));
-        Click(() => menu.loadButton);
-        steps.Add(() => ExpectPage(MainMenuScreen.MenuPage.LoadGame));
-        Screenshot("Logs/MainMenu-LoadGame.png", 1920, 1080);
-        Click(() => menu.loadSlotButtons[1]);
-        steps.Add(() => Require(menu.loadStatusText.text.Contains("슬롯 2"), "Load slot feedback missing"));
+        Click(() => menu.charactersButton);
+        steps.Add(() =>
+        {
+            ExpectPage(MainMenuScreen.MenuPage.Characters);
+            var a = menu.archive;
+            Require(a.roster.Length >= 3 && a.VisibleCount == a.roster.Length, "Archive must list every character");
+            Require(a.UnlockedCount > 0, "Archive needs at least one unlocked character");
+            Require(a.Selected != null && CharacterUnlocks.IsUnlocked(a.Selected), "An unlocked character must be selected on open");
+        });
+        Screenshot("Logs/MainMenu-Characters.png", 1920, 1080);
+        steps.Add(() => { menu.archive.SetUnlockedOnly(true); Require(menu.archive.VisibleCount == menu.archive.UnlockedCount, "UNLOCKED filter failed"); });
+        steps.Add(() =>
+        {
+            var locked = System.Array.Find(menu.archive.roster, c => !CharacterUnlocks.IsUnlocked(c));
+            menu.archive.SetUnlockedOnly(false);
+            if (locked == null) return; // 잠긴 대원이 없으면 검색 숨김 확인은 건너뛴다
+            menu.archive.SetSearch(locked.displayName);
+            Require(!menu.archive.IsCardVisible(locked), "Search must not reveal locked names");
+            menu.archive.SetSearch(locked.code);
+            Require(menu.archive.IsCardVisible(locked) && menu.archive.VisibleCount == 1, "Search by code failed");
+            menu.archive.SetSearch("");
+        });
+        Click(() => menu.archive.BackButton);
+        steps.Add(() => ExpectPage(MainMenuScreen.MenuPage.Main));
+        // 도감: 화면이 아직 없으므로 잠깐 '준비 중'으로 바뀌었다가 원래 글자로 돌아와야 한다
+        Click(() => menu.codexButton);
+        steps.Add(() =>
+        {
+            ExpectPage(MainMenuScreen.MenuPage.Main);
+            Require(menu.codexButton.GetComponentInChildren<Text>(true).text == "준비 중", "Codex button feedback missing");
+        });
+        steps.Add(() => { if (menu.codexButton.GetComponentInChildren<Text>(true).text != "도감") stepIndex--; }); // 되돌아올 때까지 기다림
+        Click(() => menu.charactersButton);
         Escape();
         steps.Add(() => ExpectPage(MainMenuScreen.MenuPage.Main));
         Click(() => menu.settingsButton);
@@ -117,7 +156,7 @@ public static class MainMenuVerification
         Screenshot("Logs/MainMenu-1024x768.png", 1024, 768);
         steps.Add(() =>
         {
-            Debug.Log("MAIN_MENU_ALL_PASS: start/load/settings/quit screens, back buttons, Esc, overlay blocking, 16:9 and 4:3 previews");
+            Debug.Log("MAIN_MENU_ALL_PASS: start/characters/codex/settings/quit screens, back buttons, Esc, overlay blocking, 16:9 and 4:3 previews");
             Finish(null);
         });
     }
@@ -154,6 +193,7 @@ public static class MainMenuVerification
         Require(menu.startScreen.activeSelf == (page == MainMenuScreen.MenuPage.StartGame), "Start screen visibility wrong on " + page);
         Require(menu.loadScreen.activeSelf == (page == MainMenuScreen.MenuPage.LoadGame), "Load screen visibility wrong on " + page);
         Require(menu.quitScreen.activeSelf == (page == MainMenuScreen.MenuPage.QuitConfirm), "Quit screen visibility wrong on " + page);
+        Require(menu.archive.gameObject.activeSelf == (page == MainMenuScreen.MenuPage.Characters), "Archive visibility wrong on " + page);
     }
     private static Vector2 Center(Button button) =>
         RectTransformUtility.WorldToScreenPoint(null, button.transform.TransformPoint(((RectTransform)button.transform).rect.center));

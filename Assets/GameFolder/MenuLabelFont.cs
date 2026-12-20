@@ -1,15 +1,14 @@
 using UnityEngine;
 using UnityEngine.UI;
 
-// Use the installed Korean font without redistributing an OS font file.
+// 메뉴 글자에 게임 기본 글꼴(둥근모꼴, GameFont)을 입힌다.
 [ExecuteAlways, RequireComponent(typeof(Text))]
 public class MenuLabelFont : MonoBehaviour
 {
-    private static Font sharedFont;
     private void OnEnable()
     {
-        if (sharedFont == null)
-            sharedFont = Font.CreateDynamicFontFromOSFont(new[] { "Malgun Gothic", "Apple SD Gothic Neo", "Noto Sans CJK KR", "Arial" }, 48);
-        GetComponent<Text>().font = sharedFont;
+        var text = GetComponent<Text>();
+        text.font = GameFont.Legacy;
+        text.fontStyle = FontStyle.Normal; // 픽셀 글꼴은 가짜 굵게(Bold)를 하면 획이 뭉개진다
     }
 }

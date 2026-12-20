@@ -1,0 +1,45 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c2d9ba479b767c54bb0a395387cf2d5f, type: 3}
+  m_Name: 02_CHAI-SEOL
+  m_EditorClassIdentifier: Assembly-CSharp::CharacterData
+  id: ops-kell
+  code: C-204
+  displayName: "\uCC28\uC774\uC124"
+  role: "\uBCF4\uC548 \uC694\uC6D0"
+  description: "\uC2E4\uD5D8 \uBCF4\uC548 \uBD80\uB300 \uCD9C\uC2E0."
+  portrait: {fileID: 1322171259704148400, guid: c9f3108387b297a45ab0ed8a25c5eaec, type: 3}
+  idleFrames:
+  - {fileID: 1322171259704148400, guid: c9f3108387b297a45ab0ed8a25c5eaec, type: 3}
+  - {fileID: 7739858022168491468, guid: 5ca7e079764a8924e8b2f6bbbd856dd0, type: 3}
+  - {fileID: 6473972788145824620, guid: 311f494938f4cf8438bf79239f97f47e, type: 3}
+  - {fileID: -9102093493600555822, guid: 356926b3f95bd5f4db0839104bb1efce, type: 3}
+  - {fileID: -7535985228534150805, guid: bf73f6a5d197f0a48ae30dc98d30478b, type: 3}
+  - {fileID: 3131858033279262489, guid: 5c277e52be209484e89dd9891a02fd67, type: 3}
+  idleFps: 6
+  maxHp: 140
+  attack: 42
+  defense: 32
+  unlockedByDefault: 1
+  uniqueCards:
+  - cardName: 
+    description: 
+    art: {fileID: 0}
+  - cardName: 
+    description: 
+    art: {fileID: 0}
+  - cardName: 
+    description: 
+    art: {fileID: 0}
+  - cardName: 
+    description: 
+    art: {fileID: 0}

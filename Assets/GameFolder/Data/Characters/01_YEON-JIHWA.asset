@@ -1,0 +1,44 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c2d9ba479b767c54bb0a395387cf2d5f, type: 3}
+  m_Name: 01_YEON-JIHWA
+  m_EditorClassIdentifier: Assembly-CSharp::CharacterData
+  id: subject-a17
+  code: Y-017
+  displayName: "\uC5F0\uC9C0\uD654"
+  role: "\uC2E4\uD5D8\uCCB4"
+  description: "\uC5F0\uAD6C\uC18C \uD0C8\uCD9C \uC2E4\uD5D8\uCCB4. \uB192\uC740
+    \uC801\uC751\uB825."
+  portrait: {fileID: 1322171259704148400, guid: cbf45f682f588c44b970d1f57dd9a5d9, type: 3}
+  idleFrames:
+  - {fileID: 1322171259704148400, guid: cbf45f682f588c44b970d1f57dd9a5d9, type: 3}
+  - {fileID: 7739858022168491468, guid: c9fa7f63b1cc48f49a7c33a58e6bde58, type: 3}
+  - {fileID: 6473972788145824620, guid: 649ba9251e5cbe9429982b8dc0777d43, type: 3}
+  - {fileID: -9102093493600555822, guid: 613944e984325d149a2b441709d9aa1c, type: 3}
+  idleFps: 6
+  maxHp: 120
+  attack: 36
+  defense: 18
+  unlockedByDefault: 1
+  uniqueCards:
+  - cardName: 
+    description: 
+    art: {fileID: 0}
+  - cardName: 
+    description: 
+    art: {fileID: 0}
+  - cardName: 
+    description: 
+    art: {fileID: 0}
+  - cardName: 
+    description: 
+    art: {fileID: 0}

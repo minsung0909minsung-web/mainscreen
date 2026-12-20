@@ -72,7 +72,21 @@ public class CharacterSelectScreen : MonoBehaviour
     public SectorData CurrentSector => sectors.Length > 0 ? sectors[sectorIndex] : null;
 
     // 화면을 열었을 때 키보드/게임패드 포커스를 받을 버튼
-    public Button DefaultFocus => rosterSlots.Length > 0 && rosterSlots[0].root.activeSelf ? rosterSlots[0].button : deployButton;
+    public Button DefaultFocus
+    {
+        get
+        {
+            for (int i = 0; i < rosterSlots.Length && i < roster.Length; i++)
+                if (rosterSlots[i].root.activeSelf && IsUnlocked(i)) return rosterSlots[i].button;
+            return deployButton;
+        }
+    }
+
+    // 잠긴 대원(CharacterUnlocks)은 목록에 자물쇠로 보이고 편성할 수 없다.
+    public bool IsUnlocked(int rosterIndex) => rosterIndex >= 0 && rosterIndex < roster.Length && CharacterUnlocks.IsUnlocked(roster[rosterIndex]);
+    public Color lockedFrame = new Color(.17f, .1f, .1f);
+    public Color lockedText = new Color(.6f, .16f, .17f);
+    private Color[] placeholderColors = new Color[0];
 
     private void Awake() => Init();
 
@@ -80,6 +94,8 @@ public class CharacterSelectScreen : MonoBehaviour
     {
         if (initialized) return;
         initialized = true;
+        placeholderColors = new Color[rosterSlots.Length];
+        for (int i = 0; i < rosterSlots.Length; i++) placeholderColors[i] = rosterSlots[i].placeholder.color;
 
         for (int i = 0; i < rosterSlots.Length; i++)
         {
@@ -87,7 +103,6 @@ public class CharacterSelectScreen : MonoBehaviour
             bool used = i < roster.Length && roster[i] != null;
             slot.root.SetActive(used);
             if (!used) continue;
-            SetPortrait(slot.portrait, slot.placeholder, roster[i], "");
             int index = i;
             slot.button.onClick.AddListener(() => Toggle(index));
         }
@@ -122,6 +137,12 @@ public class CharacterSelectScreen : MonoBehaviour
             selected.RemoveAt(at);
             activeSlot = Mathf.Clamp(activeSlot > at ? activeSlot - 1 : activeSlot, 0, Mathf.Max(0, selected.Count - 1));
             Refresh();
+            return;
+        }
+        if (!IsUnlocked(rosterIndex))
+        {
+            Refresh();
+            hintText.text = "잠긴 대원입니다. 해금한 뒤에 편성할 수 있습니다.";
             return;
         }
         if (selected.Count >= partySize)
@@ -165,6 +186,9 @@ public class CharacterSelectScreen : MonoBehaviour
 
     private void Refresh()
     {
+        // 편성 후 잠금 상태가 바뀌었을 수 있으므로 잠긴 대원은 빼 둔다.
+        if (selected.RemoveAll(index => !IsUnlocked(index)) > 0)
+            activeSlot = Mathf.Clamp(activeSlot, 0, Mathf.Max(0, selected.Count - 1));
         for (int s = 0; s < partyCards.Length; s++)
         {
             var card = partyCards[s];
@@ -185,9 +209,25 @@ public class CharacterSelectScreen : MonoBehaviour
 
         for (int i = 0; i < rosterSlots.Length; i++)
         {
+            var slot = rosterSlots[i];
+            if (i >= roster.Length || roster[i] == null) continue;
             bool isSelected = selected.Contains(i);
-            rosterSlots[i].checkMark.SetActive(isSelected);
-            rosterSlots[i].frame.color = isSelected ? accent : frameIdle;
+            bool unlocked = IsUnlocked(i);
+            slot.checkMark.SetActive(isSelected);
+            slot.frame.color = isSelected ? accent : unlocked ? frameIdle : lockedFrame;
+            if (unlocked)
+            {
+                SetPortrait(slot.portrait, slot.placeholder, roster[i], "");
+                slot.placeholder.color = placeholderColors[i];
+            }
+            else
+            {
+                // 잠긴 대원은 이름과 모습을 가린다 (캐릭터 관리 창과 같은 규칙)
+                slot.portrait.enabled = false;
+                slot.placeholder.enabled = true;
+                slot.placeholder.text = "LOCKED\n" + (string.IsNullOrEmpty(roster[i].code) ? "???" : roster[i].code);
+                slot.placeholder.color = lockedText;
+            }
         }
 
         countText.text = $"{selected.Count} / {partySize}";
@@ -216,9 +256,14 @@ public class CharacterSelectScreen : MonoBehaviour
     private static void SetPortrait(Image image, Text placeholder, CharacterData data, string emptyLabel)
     {
         Sprite sprite = data != null ? data.portrait : null;
+        if (sprite == null && data != null && data.idleFrames != null && data.idleFrames.Length > 0) sprite = data.idleFrames[0];
         image.sprite = sprite;
         image.enabled = sprite != null;
         placeholder.enabled = sprite == null;
         placeholder.text = data != null ? data.displayName : emptyLabel;
+        // 대기 애니메이션이 있으면 재생한다
+        var animator = SpriteFrameAnimator.On(image);
+        if (sprite != null && data.idleFrames != null && data.idleFrames.Length > 1) animator.Play(data.idleFrames, data.idleFps);
+        else animator.Stop();
     }
 }

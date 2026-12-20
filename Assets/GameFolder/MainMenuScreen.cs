@@ -5,15 +5,20 @@ using UnityEngine.InputSystem;
 using UnityEngine.SceneManagement;
 using UnityEngine.UI;
 
-// 메인 화면과 하위 화면(게임 시작/불러오기/나가기 확인)을 전환한다.
+// 메인 화면과 하위 화면(게임 시작/불러오기/캐릭터 관리/나가기 확인)을 전환한다.
 // 설정 창은 SettingsMenu가 직접 열고 닫는다(SettingsMenu.openButton = settingsButton).
 public class MainMenuScreen : MonoBehaviour
 {
-    public enum MenuPage { Main, StartGame, LoadGame, QuitConfirm }
+    public enum MenuPage { Main, StartGame, LoadGame, QuitConfirm, Characters }
 
     [Header("Main screen")]
     public GameObject mainScreen; // SketchLayout
     public Button startButton, loadButton, settingsButton, quitButton;
+    [Tooltip("캐릭터 관리 창(SUBJECT ARCHIVE)을 여는 버튼. 예전 '추가 메뉴' 자리.")]
+    public Button charactersButton;
+    [Tooltip("도감 버튼(예전 '캐릭터' 버튼 자리). 도감 화면이 아직 없어서 누르면 잠깐 '준비 중'으로 바뀐다.")]
+    public Button codexButton;
+    [Tooltip("더 이상 쓰지 않음(예전 '추가 메뉴' 글자).")]
     public Text additionalMenuText;
 
     [Header("Start game screen")]
@@ -28,6 +33,9 @@ public class MainMenuScreen : MonoBehaviour
     public Button[] loadSlotButtons = new Button[0];
     public Button loadBackButton;
     public Text loadStatusText;
+
+    [Header("Character archive")]
+    public CharacterArchiveScreen archive;
 
     [Header("Quit confirm")]
     public GameObject quitScreen;
@@ -55,7 +63,10 @@ public class MainMenuScreen : MonoBehaviour
             return;
         }
         startButton.onClick.AddListener(() => Show(MenuPage.StartGame, startButton));
-        loadButton.onClick.AddListener(() => Show(MenuPage.LoadGame, loadButton));
+        if (loadButton != null) loadButton.onClick.AddListener(() => Show(MenuPage.LoadGame, loadButton));
+        if (charactersButton != null && archive != null) charactersButton.onClick.AddListener(() => Show(MenuPage.Characters, charactersButton));
+        if (archive != null) archive.BackRequested += Back;
+        if (codexButton != null) codexButton.onClick.AddListener(() => StartCoroutine(FlashLabel(codexButton, "준비 중")));
         quitButton.onClick.AddListener(() => Show(MenuPage.QuitConfirm, quitButton));
 
         newGameButton.onClick.AddListener(StartNewGame);
@@ -76,7 +87,22 @@ public class MainMenuScreen : MonoBehaviour
     {
         // 설정 창은 자체적으로 Esc를 처리한다(SettingsMenu가 먼저 실행됨).
         if (Current == MenuPage.Main || (settings != null && settings.IsOpen)) return;
-        if (Keyboard.current != null && Keyboard.current.escapeKey.wasPressedThisFrame) Back();
+        if (Keyboard.current != null && Keyboard.current.escapeKey.wasPressedThisFrame)
+        {
+            if (Current == MenuPage.Characters && archive != null && archive.HandleBack()) return; // 상세창이 열려 있으면 그것만 닫는다
+            Back();
+        }
+    }
+
+    // 아직 연결된 화면이 없는 버튼: 잠깐 다른 글자를 보여 주고 되돌린다
+    private System.Collections.IEnumerator FlashLabel(Button button, string message)
+    {
+        var label = button.GetComponentInChildren<Text>(true);
+        if (label == null || label.text == message) yield break;
+        string original = label.text;
+        label.text = message;
+        yield return new WaitForSecondsRealtime(1.2f);
+        label.text = original;
     }
 
     public void Show(MenuPage screen, Button from)
@@ -89,6 +115,8 @@ public class MainMenuScreen : MonoBehaviour
         startScreen.SetActive(screen == MenuPage.StartGame);
         loadScreen.SetActive(screen == MenuPage.LoadGame);
         quitScreen.SetActive(screen == MenuPage.QuitConfirm);
+        if (archive != null) archive.gameObject.SetActive(screen == MenuPage.Characters);
+        if (screen == MenuPage.Characters && archive != null) archive.Open();
 
         if (screen == MenuPage.StartGame)
         {
@@ -102,6 +130,7 @@ public class MainMenuScreen : MonoBehaviour
             MenuPage.StartGame => characterSelect != null ? characterSelect.DefaultFocus : newGameButton,
             MenuPage.LoadGame => loadSlotButtons.Length > 0 ? loadSlotButtons[0] : loadBackButton,
             MenuPage.QuitConfirm => quitCancelButton,
+            MenuPage.Characters => archive != null ? archive.DefaultFocus : null,
             _ => returnFocus,
         };
         if (EventSystem.current != null) EventSystem.current.SetSelectedGameObject(focus != null ? focus.gameObject : null);
