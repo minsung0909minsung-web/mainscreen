@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::BattleSystem.CharacterData
   displayName: "\uC6A9"
   role: "3\uCE35 \uBCF4\uC2A4"
-  maxHealth: 450
+  maxHealth: 1000
   battleSprite: {fileID: 21300000, guid: a799e28cae9331e4380cbd23449365a1, type: 3}
   portraitSprite: {fileID: 21300000, guid: a799e28cae9331e4380cbd23449365a1, type: 3}
   idleMotion:

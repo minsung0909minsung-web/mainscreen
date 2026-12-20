@@ -537,6 +537,32 @@ public static class MainMenuVerification
             Require(TopHit(Center(menu.codex.closeButton)) == menu.codex.closeButton.gameObject, "도감 must take clicks over the map");
         });
         Screenshot("Logs/FloorMap-Codex.png", 1920, 1080);
+        // 갓 모드: 인게임 도감에서 고른 아이템을 바로 얻는다(꺼져 있으면 버튼이 없다)
+        steps.Add(() =>
+        {
+            var cx = menu.codex;
+            GodMode.Set(false); cx.Select(0);
+            Require(cx.GodGrantButton == null || !cx.GodGrantButton.gameObject.activeSelf, "갓 모드가 꺼져 있으면 도감에서 아이템을 얻을 수 없어야 합니다");
+            GodMode.Set(true);
+            var order = cx.DisplayOrder;
+            int pick = Array.FindIndex(order, it => !RunInventory.Has(it) && it.rarity == ItemRarity.Legendary);
+            Require(pick >= 0, "얻어 볼 아이템이 없습니다");
+            var keep = new List<ItemData>(RunInventory.Items);
+            cx.SetSort(false);
+            int slot = Array.IndexOf(cx.DisplayOrder, order[pick]);
+            cx.Select(slot);
+            Require(cx.GodGrantButton != null && cx.GodGrantButton.gameObject.activeSelf && cx.GodGrantButton.interactable, "갓 모드에서 도감에 '아이템 얻기' 버튼이 없습니다");
+            cx.GodGrantButton.onClick.Invoke();
+            Require(RunInventory.Has(order[pick]) && ItemUnlocks.IsUnlocked(order[pick]) && !cx.GodGrantButton.interactable, "갓 모드: 도감에서 아이템을 얻지 못했습니다");
+            godKeep = keep; godSlot = slot;
+        });
+        Screenshot("Logs/FloorMap-CodexGod.png", 1920, 1080);
+        steps.Add(() =>
+        {
+            RunInventory.Clear(); foreach (var it in godKeep) RunInventory.Add(it);
+            menu.floorMap.RefreshItems();
+            GodMode.Set(false); menu.codex.Select(0); // 다음 도감 검증은 첫 아이템이 골라진 채로 열린다고 본다
+        });
         Escape();
         steps.Add(() => { if (menu.CodexOverMap) stepIndex--; });
         steps.Add(() => Require(!menu.codex.gameObject.activeSelf && menu.Current == MainMenuScreen.MenuPage.Map && menu.floorMap.IsPaused, "Closing 도감 must return to the pause window"));
@@ -913,6 +939,7 @@ public static class MainMenuVerification
         Require(bs.kkwari.skill1.effects.First(e => e.type == BattleSystem.EffectType.Damage).amount == 20, "꽈리 기본 데미지가 20이 아닙니다");
         Require(bs.floor2Boss.displayBodyScale >= 1.7f && bs.floor2Boss.isBoss && bs.floor3Boss.isBoss && !bs.kkwari.isBoss, "보스 설정(크기·보스 표시)이 틀렸습니다");
         Require(bs.floor3Boss.battlePositionOffset.y < -35f, "용 위치가 내려가지 않았습니다");
+        Require(bs.floor3Boss.maxHealth == 1000, "용 체력이 1000이 아닙니다: " + bs.floor3Boss.maxHealth);
         Require(bs.bossDamageMultiplier > 1f && bs.NormalEnemyMultiplier(5) >= 2f && bs.NormalEnemyMultiplier(2) > bs.EnemyStatMultiplier(1), "층 성장·보스 딜 증가가 틀렸습니다");
         {
             // 보스는 아이템 상태이상(제압복 기절·상처) 무효, 독은 5%
@@ -1032,6 +1059,8 @@ public static class MainMenuVerification
         }
     }
     private static int[] hpBefore;
+    private static List<ItemData> godKeep = new List<ItemData>();
+    private static int godSlot;
     // 전투 씬의 카메라 화면을 그대로 저장
     internal static void SaveCamera(UnityEngine.SceneManagement.Scene scene, string path)
     {

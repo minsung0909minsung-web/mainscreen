@@ -232,13 +232,13 @@ namespace BattleSystem
                 allies.Add(new CharacterUnit(state.Data, true, i, state.CurrentHealth));
             }
 
-            // 일반 몬스터는 맵의 층(1~5)마다 크게 강해지고, 보스는 전투 층 배율 + 딜 증가
+            // 일반 몬스터는 층마다 체력·공격이 강해지고, 보스는 체력은 그대로·공격은 층 배율 × 딜 증가
             float normalMultiplier = settings.NormalEnemyMultiplier(BattleLoadout.ShownFloor(Floor));
             float bossMultiplier = settings.EnemyStatMultiplier(Floor);
             for (int i = 0; i < enemyData.Count; i++)
             {
                 var data = enemyData[i];
-                float hpMul = data.isBoss ? bossMultiplier : normalMultiplier;
+                float hpMul = data.isBoss ? 1f : normalMultiplier; // 보스 체력은 정해 둔 값 그대로(용 1000)
                 float atkMul = data.isBoss ? bossMultiplier * settings.bossDamageMultiplier : normalMultiplier;
                 var enemy = new CharacterUnit(data, false, i, data.maxHealth, atkMul);
                 enemy.ScaleMaxHealth(hpMul);

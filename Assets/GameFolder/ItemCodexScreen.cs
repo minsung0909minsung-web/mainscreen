@@ -42,6 +42,51 @@ public class ItemCodexScreen : MonoBehaviour
 
     public event Action BackRequested;
 
+    // ---------- 갓 모드: 인게임(출격 중) 도감에서 고른 아이템을 바로 얻기 ----------
+    /// <summary>출격 중 일시 정지 창에서 연 도감인지(메인 화면 도감에서는 얻을 수 없다)</summary>
+    public bool InRun { get; set; }
+    /// <summary>갓 모드로 아이템을 얻었다(배치도가 아이템 칸·조합을 갱신하게)</summary>
+    public event Action<ItemData> GodGranted;
+    public Button GodGrantButton { get; private set; }
+    private TMP_Text godGrantLabel;
+
+    private void RefreshGodGrant()
+    {
+        bool show = GodMode.Enabled && InRun && footerCloseButton != null;
+        if (show && GodGrantButton == null)
+        {
+            // 바닥글 '닫기' 버튼을 본떠 그 왼쪽에 하나 더
+            var go = Instantiate(footerCloseButton.gameObject, footerCloseButton.transform.parent);
+            go.name = "GodGrantButton";
+            var rt = (RectTransform)go.transform;
+            rt.anchoredPosition += new Vector2(-(rt.sizeDelta.x + 20), 0);
+            GodGrantButton = go.GetComponent<Button>();
+            GodGrantButton.onClick.RemoveAllListeners();
+            GodGrantButton.onClick.AddListener(GodGrantSelected);
+            godGrantLabel = go.GetComponentInChildren<TMP_Text>();
+            if (godGrantLabel != null) { godGrantLabel.color = new Color(1f, .85f, .55f); godGrantLabel.enableAutoSizing = true; godGrantLabel.fontSizeMin = 18; }
+        }
+        if (GodGrantButton == null) return;
+        GodGrantButton.gameObject.SetActive(show);
+        if (!show || godGrantLabel == null) return;
+        var item = Selected;
+        bool owned = item != null && RunInventory.Has(item);
+        godGrantLabel.text = owned ? "GOD · 이미 가짐" : "GOD · 아이템 얻기";
+        GodGrantButton.interactable = item != null && !owned;
+    }
+
+    /// <summary>갓 모드: 지금 고른 아이템을 이번 판 가방에 넣는다(도감에도 기록)</summary>
+    public void GodGrantSelected()
+    {
+        var item = Selected;
+        if (!GodMode.Enabled || !InRun || item == null || RunInventory.Has(item)) return;
+        RunInventory.Add(item);
+        GameSfx.ItemGet((int)item.rarity);
+        GodGranted?.Invoke(item);
+        RefreshLocks();
+        if (selected != null) Select(selected); // 잠금이 풀린 설명으로 다시 보이게
+    }
+
     private readonly List<ItemCodexSlot> slots = new List<ItemCodexSlot>();
     private bool initialized, closing, sortByRarity;
     private ItemCodexSlot selected;
@@ -136,6 +181,7 @@ public class ItemCodexScreen : MonoBehaviour
         RefreshLocks();
         closing = false;
         if (selected == null && slots.Count > 0) Select(slots[0]);
+        RefreshGodGrant();
         Canvas.ForceUpdateCanvases();
         gridScroll.StopMovement(); // 지난번에 남은 스크롤 관성이 열자마자 격자를 움직이지 않게
         ScrollTop(gridScroll);
@@ -159,6 +205,7 @@ public class ItemCodexScreen : MonoBehaviour
         selected = slot;
         slot.selectedMark.SetActive(true);
         var item = slot.item;
+        RefreshGodGrant();
         if (!ItemUnlocks.IsUnlocked(item))
         {
             ShowIcon(detailIcon, detailMissing, item.icon, detailIconBox, true);

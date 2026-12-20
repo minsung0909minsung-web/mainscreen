@@ -142,6 +142,7 @@ public static class BattleBossInstaller
         dragon.displayBodyScale = 2.2f;
         dragon.battlePositionOffset = new Vector2(260f, -60f); // 살짝 아래로(-35 → -60)
         dragon.isBoss = true;
+        dragon.maxHealth = 1000; // 용 체력 450 → 1000
         dragon.hudLift = 350f;
         EditorUtility.SetDirty(dragon);
         return dragon;

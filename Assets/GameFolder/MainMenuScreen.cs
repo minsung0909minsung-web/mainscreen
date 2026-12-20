@@ -69,10 +69,12 @@ public class MainMenuScreen : MonoBehaviour
     public bool CodexOverMap => codexOverMap;
 
     // 인게임 일시 정지 창 → 도감: 배치도는 그대로 두고 그 위에 도감을 띄운다. 닫으면 일시 정지 창으로 돌아간다.
+    private bool godGrantedInCodex;
     public void OpenCodexOverMap()
     {
         if (codex == null || Current != MenuPage.Map || codexOverMap) return;
         codexOverMap = true;
+        codex.InRun = true; // 갓 모드면 도감에서 아이템을 얻을 수 있다
         codexSibling = codex.transform.GetSiblingIndex();
         codex.gameObject.SetActive(true);
         codex.transform.SetAsLastSibling();
@@ -83,6 +85,8 @@ public class MainMenuScreen : MonoBehaviour
     private void CloseCodexOverMap()
     {
         codexOverMap = false;
+        codex.InRun = false;
+        if (godGrantedInCodex && floorMap != null) { godGrantedInCodex = false; floorMap.RefreshItems(); floorMap.OnSpecialClosed(); } // 아이템 칸 갱신 + 재료가 모였으면 자동 조합
         codex.gameObject.SetActive(false);
         if (codexSibling >= 0) codex.transform.SetSiblingIndex(codexSibling);
         if (floorMap != null && EventSystem.current != null && floorMap.resumeButton != null) EventSystem.current.SetSelectedGameObject(floorMap.resumeButton.gameObject);
@@ -113,6 +117,7 @@ public class MainMenuScreen : MonoBehaviour
         if (mapButton != null && atlas != null) mapButton.onClick.AddListener(() => Show(MenuPage.Atlas, mapButton));
         if (atlas != null) atlas.BackRequested += Back;
         if (floorMap != null) floorMap.CodexRequested += OpenCodexOverMap;
+        if (codex != null) codex.GodGranted += _ => { godGrantedInCodex = true; if (floorMap != null) floorMap.RefreshItems(); };
         if (floorMap != null) floorMap.BackRequested += Back;
         quitButton.onClick.AddListener(() => Show(MenuPage.QuitConfirm, quitButton));
 

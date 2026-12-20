@@ -141,11 +141,11 @@ public static class FloorClimbTest
                         if (skill.sound == null || skill.sound.name != "Kkwari_Gaze" || skill.effectStartSound == null || skill.effectStartSound.name != "Kkwari_Swing")
                             throw new Exception("꽈리 효과음이 연결되지 않았습니다");
                     }
-                    // 일반 몬스터: 층마다 +30%(체력·공격). 보스: 층마다 +20%, 공격은 한 번 더 ×보스 딜 배율
+                    // 일반 몬스터: 층마다 +30%(체력·공격). 보스: 체력은 정해 둔 값, 공격은 층마다 +20% × 보스 딜 배율
                     foreach (var enemy in bm.Enemies)
                     {
-                        float hpMul = enemy.IsBoss ? settings.EnemyStatMultiplier(M.CurrentFloor) : settings.NormalEnemyMultiplier(M.CurrentFloor);
-                        float atkMul = enemy.IsBoss ? hpMul * settings.bossDamageMultiplier : hpMul;
+                        float hpMul = enemy.IsBoss ? 1f : settings.NormalEnemyMultiplier(M.CurrentFloor);
+                        float atkMul = enemy.IsBoss ? settings.EnemyStatMultiplier(M.CurrentFloor) * settings.bossDamageMultiplier : hpMul;
                         int expectedHealth = Mathf.RoundToInt(enemy.Data.maxHealth * hpMul);
                         if (enemy.MaxHealth != expectedHealth || enemy.CurrentHealth != expectedHealth || enemy.CalculateAttackDamage(100) != Mathf.RoundToInt(100 * atkMul))
                             throw new Exception("층별 적 체력·공격력 배율이 다릅니다: " + enemy.DisplayName);
