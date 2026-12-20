@@ -3,7 +3,7 @@ using UnityEngine;
 using UnityEngine.SceneManagement;
 using UnityEngine.UI;
 
-// 게임 기본 글꼴(둥근모꼴). 설정창(SettingsMenu 아래)은 자체 글꼴(갈무리)을 쓰므로 건드리지 않는다.
+// 게임 기본 글꼴(둥근모꼴). 설정창(SettingsMenu)과 도감(ItemCodexScreen)은 자체 글꼴(갈무리)을 쓰므로 건드리지 않는다.
 //  - Legacy: 일반 Text용 (Resources/Fonts/DungGeunMo.ttf)
 //  - Tmp: TextMeshPro용. 같은 글꼴로 실행 중에 동적 폰트 에셋을 만든다.
 //  - 씬이 열릴 때 씬에 미리 놓인 글자(시작 화면 안내 문구, 로딩 화면 등)도 이 글꼴로 바꾼다.
@@ -36,8 +36,8 @@ public static class GameFont
         }
     }
 
-    // 설정창 안의 글자인지
-    public static bool IsSettingsText(Component c) => c.GetComponentInParent<SettingsMenu>(true) != null;
+    // 설정창/도감 안의 글자인지 (파란 CRT 창은 갈무리 글꼴을 그대로 쓴다)
+    public static bool IsSettingsText(Component c) => c.GetComponentInParent<SettingsMenu>(true) != null || c.GetComponentInParent<ItemCodexScreen>(true) != null || c.GetComponentInParent<FloorMapScreen>(true) != null;
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
     private static void Install()

@@ -1,0 +1,226 @@
+using System;
+using System.Collections.Generic;
+using System.Text;
+using TMPro;
+using UnityEngine;
+using UnityEngine.EventSystems;
+using UnityEngine.UI;
+
+// 도감: 왼쪽 격자에서 아이템을 누르면 오른쪽 창에 그림과 설명이 뜬다. 격자와 설명은 마우스 휠/스크롤바로 움직인다.
+// 화면 틀은 ItemCodexInstaller가 MainMenuUI.prefab 안에 만든다(설정창과 같은 파란 CRT 스타일).
+// 아이템 칸은 slotTemplate을 items 수만큼 복제해서 채운다. 아이템을 추가하려면 Data/Items에 ItemData를 만들고
+// Tools > Main Menu > Install Item Codex 를 다시 실행하면 된다(items 목록을 다시 채움).
+public class ItemCodexScreen : MonoBehaviour
+{
+    public ItemData[] items = new ItemData[0];
+
+    [Header("Window")]
+    public SettingsCrtTransition transition;
+    public Button closeButton, footerCloseButton;
+    public TMP_Text countText;
+
+    [Header("Sort")]
+    [Tooltip("기본 순(아이템 목록 순서) 버튼과 희귀도 순(레전더리 → 커먼) 버튼. 현재 정렬은 앞에 '>'가 붙는다.")]
+    public Button sortDefaultButton, sortRarityButton;
+    public GameObject sortDefaultMark, sortRarityMark;
+    public TMP_Text sortDefaultLabel, sortRarityLabel;
+
+    [Header("Grid")]
+    public ScrollRect gridScroll;
+    public RectTransform gridContent;
+    public ItemCodexSlot slotTemplate;
+    [Tooltip("격자 칸 안 그림 영역의 크기(픽셀)")]
+    public float slotIconBox = 132;
+
+    [Header("Detail")]
+    public Image detailIcon;
+    public TMP_Text detailMissing;
+    public MenuShape detailFrame;
+    public float detailIconBox = 184;
+    public TMP_Text nameText, rarityText, bodyText;
+    public ScrollRect bodyScroll;
+
+    public event Action BackRequested;
+
+    private readonly List<ItemCodexSlot> slots = new List<ItemCodexSlot>();
+    private bool initialized, closing, sortByRarity;
+    private ItemCodexSlot selected;
+
+    public ItemData Selected => selected != null ? selected.item : null;
+    public int SlotCount { get { Init(); return slots.Count; } }
+    public Button SlotButton(int index) { Init(); return slots[index].button; }
+    public bool IsSlotVisible(int index) { Init(); return IsVisible((RectTransform)slots[index].transform); }
+    public Button DefaultFocus { get { Init(); return selected != null ? selected.button : closeButton; } }
+    public bool IsAnimating => transition != null && transition.IsAnimating;
+    public bool SortByRarity => sortByRarity;
+    // 지금 화면에 보이는 순서대로의 아이템 목록
+    public ItemData[] DisplayOrder
+    {
+        get
+        {
+            Init();
+            var order = new List<ItemCodexSlot>(slots);
+            order.Sort((a, b) => a.transform.GetSiblingIndex().CompareTo(b.transform.GetSiblingIndex()));
+            return order.ConvertAll(s => s.item).ToArray();
+        }
+    }
+
+    private void Init()
+    {
+        if (initialized) return;
+        initialized = true;
+        slotTemplate.gameObject.SetActive(false);
+        for (int i = 0; i < items.Length; i++)
+        {
+            if (items[i] == null) continue;
+            var slot = Instantiate(slotTemplate, gridContent);
+            slot.name = "Slot_" + items[i].id;
+            slot.gameObject.SetActive(true);
+            slot.index = slots.Count; slot.item = items[i];
+            slot.Chosen += s => { Select(s); EnsureVisible(s); };
+            ShowIcon(slot.icon, slot.missing, items[i].icon, slotIconBox);
+            var c = ItemData.RarityColor(items[i].rarity); c.a = .75f;
+            slot.frame.color = c;
+            slot.selectedMark.SetActive(false);
+            slots.Add(slot);
+        }
+        if (countText != null) countText.text = $"아이템 {slots.Count}종";
+        if (closeButton != null) closeButton.onClick.AddListener(RequestClose);
+        if (footerCloseButton != null) footerCloseButton.onClick.AddListener(RequestClose);
+        if (sortDefaultButton != null) sortDefaultButton.onClick.AddListener(() => SetSort(false));
+        if (sortRarityButton != null) sortRarityButton.onClick.AddListener(() => SetSort(true));
+        PaintSort();
+    }
+
+    // 정렬: 기본 순 = items 순서, 희귀도 순 = 레전더리 → 에픽 → 레어 → 커먼 (같은 등급 안에서는 기본 순)
+    public void SetSort(bool byRarity)
+    {
+        Init();
+        sortByRarity = byRarity;
+        var order = new List<ItemCodexSlot>(slots);
+        if (byRarity) order.Sort((a, b) => a.item.rarity != b.item.rarity ? b.item.rarity.CompareTo(a.item.rarity) : a.index.CompareTo(b.index));
+        foreach (var slot in order) slot.transform.SetAsLastSibling();
+        PaintSort();
+        Canvas.ForceUpdateCanvases();
+        gridScroll.verticalNormalizedPosition = 1f;
+    }
+
+    private void PaintSort()
+    {
+        if (sortDefaultMark != null) sortDefaultMark.SetActive(!sortByRarity);
+        if (sortRarityMark != null) sortRarityMark.SetActive(sortByRarity);
+        Color on = new Color(.97f, .98f, 1f), off = new Color(.62f, .7f, .96f); // 설정창 탭과 같은 색
+        if (sortDefaultLabel != null) sortDefaultLabel.color = sortByRarity ? off : on;
+        if (sortRarityLabel != null) sortRarityLabel.color = sortByRarity ? on : off;
+    }
+
+    public void Open()
+    {
+        Init();
+        closing = false;
+        if (selected == null && slots.Count > 0) Select(slots[0]);
+        Canvas.ForceUpdateCanvases();
+        gridScroll.verticalNormalizedPosition = 1f;
+        if (transition != null) transition.PlayOpen();
+    }
+
+    // X/닫기/Esc: 닫히는 애니메이션이 끝나면 메인 화면으로
+    public void RequestClose()
+    {
+        if (transition == null || !gameObject.activeInHierarchy) { BackRequested?.Invoke(); return; }
+        if (closing) return; // 이미 닫히는 중
+        closing = true;
+        transition.PlayClose(() => { closing = false; BackRequested?.Invoke(); });
+    }
+
+    public void Select(int index) { Init(); if (index >= 0 && index < slots.Count) Select(slots[index]); }
+
+    private void Select(ItemCodexSlot slot)
+    {
+        if (selected != null) selected.selectedMark.SetActive(false);
+        selected = slot;
+        slot.selectedMark.SetActive(true);
+        var item = slot.item;
+        var color = ItemData.RarityColor(item.rarity);
+        ShowIcon(detailIcon, detailMissing, item.icon, detailIconBox);
+        detailFrame.color = color;
+        nameText.text = item.displayName;
+        var tags = new StringBuilder(ItemData.RarityName(item.rarity));
+        if (item.tags != null) foreach (var t in item.tags) if (!string.IsNullOrEmpty(t)) tags.Append("  ·  ").Append(t);
+        rarityText.text = tags.ToString();
+        rarityText.color = color;
+        bodyText.text = BuildBody(item, color);
+        Canvas.ForceUpdateCanvases();
+        bodyScroll.verticalNormalizedPosition = 1f;
+    }
+
+    private string BuildBody(ItemData item, Color accent)
+    {
+        string dim = "#" + ColorUtility.ToHtmlStringRGB(new Color(.68f, .76f, 1f));
+        string hi = "#" + ColorUtility.ToHtmlStringRGB(accent);
+        var sb = new StringBuilder();
+        if (!string.IsNullOrEmpty(item.flavor)) sb.Append("<color=").Append(dim).Append('>').Append(Escape(item.flavor)).Append("</color>\n\n");
+        sb.Append(Escape(string.IsNullOrEmpty(item.effect) ? "효과 미정" : item.effect));
+        if (item.recipe != null && item.recipe.Length > 0)
+        {
+            sb.Append("\n\n<color=").Append(hi).Append(">조합 재료</color>\n");
+            for (int i = 0; i < item.recipe.Length; i++)
+                if (item.recipe[i] != null) sb.Append(i > 0 ? " + " : "").Append(Escape(item.recipe[i].displayName));
+        }
+        var results = new List<string>();
+        foreach (var other in items)
+            if (other != null && other.recipe != null && Array.IndexOf(other.recipe, item) >= 0) results.Add(Escape(other.displayName));
+        if (results.Count > 0) sb.Append("\n\n<color=").Append(hi).Append(">조합하면</color>\n").Append(string.Join(", ", results));
+        if (!string.IsNullOrEmpty(item.note)) sb.Append("\n\n<color=").Append(dim).Append(">※ ").Append(Escape(item.note)).Append("</color>");
+        return sb.ToString();
+    }
+
+    private static string Escape(string s) => s.Replace("<", "<\u200B"); // 설명 안의 '<'가 태그로 읽히지 않게
+
+    // 작은 픽셀 그림은 정수 배로 키워 선명하게, 큰 그림은 칸에 맞춘다.
+    private static void ShowIcon(Image image, TMP_Text missing, Sprite sprite, float box)
+    {
+        image.sprite = sprite;
+        image.enabled = sprite != null;
+        missing.gameObject.SetActive(sprite == null);
+        if (sprite == null) return;
+        float w = sprite.rect.width, h = sprite.rect.height, side = Mathf.Max(w, h);
+        float scale = side < 32 ? Mathf.Clamp(Mathf.Floor(box / side), 1, 10) : box / side;
+        image.rectTransform.sizeDelta = new Vector2(w * scale, h * scale);
+    }
+
+    // 키보드로 화면 밖 칸에 포커스가 가면 그 칸이 보이도록 스크롤한다.
+    private void EnsureVisible(ItemCodexSlot slot)
+    {
+        var viewport = gridScroll.viewport;
+        var rect = (RectTransform)slot.transform;
+        Canvas.ForceUpdateCanvases();
+        var corners = new Vector3[4];
+        rect.GetWorldCorners(corners);
+        float top = viewport.InverseTransformPoint(corners[1]).y, bottom = viewport.InverseTransformPoint(corners[0]).y;
+        float viewTop = viewport.rect.yMax, viewBottom = viewport.rect.yMin;
+        float shift = top > viewTop ? top - viewTop + 12 : bottom < viewBottom ? bottom - viewBottom - 12 : 0;
+        if (shift == 0) return;
+        var pos = gridContent.anchoredPosition;
+        float max = Mathf.Max(0, gridContent.rect.height - viewport.rect.height);
+        pos.y = Mathf.Clamp(pos.y - shift, 0, max);
+        gridContent.anchoredPosition = pos;
+    }
+
+    private bool IsVisible(RectTransform rect)
+    {
+        var viewport = gridScroll.viewport;
+        Canvas.ForceUpdateCanvases();
+        var corners = new Vector3[4];
+        rect.GetWorldCorners(corners);
+        float top = viewport.InverseTransformPoint(corners[1]).y, bottom = viewport.InverseTransformPoint(corners[0]).y;
+        return bottom >= viewport.rect.yMin - 1 && top <= viewport.rect.yMax + 1;
+    }
+
+    private void OnDisable()
+    {
+        if (EventSystem.current != null && selected != null && EventSystem.current.currentSelectedGameObject != null &&
+            EventSystem.current.currentSelectedGameObject.transform.IsChildOf(transform))
+            EventSystem.current.SetSelectedGameObject(null);
+    }
+}

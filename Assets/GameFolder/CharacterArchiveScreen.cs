@@ -14,23 +14,9 @@ public class CharacterArchiveScreen : MonoBehaviour
 {
     public CharacterData[] roster = new CharacterData[0];
 
-    [Header("Ruined lab theme")]
-    [Tooltip("금 간 콘크리트(배경과 카드 질감). CharacterArchiveInstaller가 RuinedLabArt에서 채운다.")]
-    public Texture2D concrete;
-    [Tooltip("벽과 카드에 번진 얼룩 그림들")]
-    public Texture2D[] stains = new Texture2D[0];
-
-    [Header("Colors")]
-    public Color background = new Color(.05f, .048f, .046f);
-    public Color accent = new Color(.72f, .1f, .08f);
-    public Color accentDark = new Color(.36f, .045f, .035f);
-    public Color frame = new Color(.43f, .41f, .38f);
-    public Color line = new Color(.32f, .3f, .28f);
-    [Tooltip("콘크리트 텍스처가 있으면 카드 질감에 곱해지는 색")]
-    public Color cardFill = new Color(.3f, .29f, .275f);
-    public Color cardSelected = new Color(.5f, .1f, .08f);
-    public Color textLight = new Color(.88f, .86f, .81f);
-    public Color textDim = new Color(.62f, .6f, .56f);
+    static readonly Color background = CrewPalette.Back, accent = CrewPalette.Signal, accentDark = CrewPalette.Rust,
+        frame = CrewPalette.Edge, line = CrewPalette.Line, cardFill = CrewPalette.Card, cardSelected = CrewPalette.Selected,
+        textLight = CrewPalette.Ink, textDim = CrewPalette.Muted;
 
     public event Action BackRequested;
 
@@ -40,13 +26,13 @@ public class CharacterArchiveScreen : MonoBehaviour
         public GameObject root, redacted;
         public Button button;
         public MenuShape fill, border;
-        public MenuShape[] glow;
+        public Text[] values = new Text[3];
         public RawImage portrait, statusIcon;
         public Rect portraitBox;
         public Text code, status, title, role, description;
     }
 
-    private const float CardW = 434, CardH = 680, Chamfer = 14;
+    private const float CardW = 434, CardH = 804, Chamfer = 9;
     private readonly List<Card> cards = new List<Card>();
     private RectTransform layout;
     private InputField search;
@@ -61,6 +47,7 @@ public class CharacterArchiveScreen : MonoBehaviour
     private CanvasGroup detailGroup;
     private RawImage detailPortrait;
     private Rect detailPortraitBox;
+    private Text noCards;
     private Text detailCode, detailName, detailRole, detailStats, detailDescription;
     private Button detailClose;
     private DetailCard[] detailCards;
@@ -135,7 +122,7 @@ public class CharacterArchiveScreen : MonoBehaviour
         }
         Style(allFill, allBorder, allText, !unlockedOnly);
         Style(unlockedFill, unlockedBorder, unlockedText, unlockedOnly);
-        countText.text = $"{UnlockedCount:00} / {roster.Length:00} SUBJECTS UNLOCKED";
+        countText.text = $"해금한 대원    {UnlockedCount:00} / {roster.Length:00}";
         emptyText.gameObject.SetActive(VisibleCount == 0);
     }
 
@@ -154,10 +141,10 @@ public class CharacterArchiveScreen : MonoBehaviour
         var d = c.data;
         bool isSelected = c == selected;
         c.code.text = string.IsNullOrEmpty(d.code) ? "UNKNOWN" : d.code;
-        c.status.text = unlocked ? "UNLOCKED" : "LOCKED";
-        c.status.color = unlocked ? textDim : accent;
+        c.status.text = unlocked ? "해금 완료" : "잠김";
+        c.status.color = unlocked ? CrewPalette.Mint : accent;
         c.statusIcon.texture = unlocked ? PixelArt.Person : PixelArt.Padlock;
-        c.statusIcon.color = unlocked ? textDim : accent;
+        c.statusIcon.color = unlocked ? CrewPalette.Mint : accent;
         var iconRect = c.statusIcon.rectTransform;
         iconRect.anchoredPosition = new Vector2(CardW - 24 - c.status.preferredWidth - 30, iconRect.anchoredPosition.y);
 
@@ -181,22 +168,26 @@ public class CharacterArchiveScreen : MonoBehaviour
 
         if (unlocked)
         {
-            c.title.text = $"{c.code.text} \u201C{d.displayName}\u201D";
+            c.title.text = d.displayName;
             c.role.text = d.role;
             c.description.text = d.description;
         }
         else
         {
-            c.title.text = "UNKNOWN SUBJECT";
-            c.role.text = "IDENTITY REDACTED";
-            c.description.text = "Insufficient data.\nAccess restricted.";
+            c.title.text = "미확인 대원";
+            c.role.text = "접근 제한";
+            c.description.text = "해금 후 확인할 수 있습니다.";
         }
         c.title.color = textLight;
         c.role.color = textDim;
         c.description.color = unlocked ? textLight * .92f : textDim;
         c.fill.color = isSelected ? cardSelected : cardFill;
         c.border.color = isSelected ? accent : frame;
-        foreach (var g in c.glow) g.enabled = isSelected;
+        c.border.outlineWidth = isSelected ? 4 : 2;
+        c.border.SetVerticesDirty();
+        c.values[0].text = unlocked ? d.maxHp.ToString() : "--";
+        c.values[1].text = unlocked ? d.attack.ToString() : "--";
+        c.values[2].text = unlocked ? d.defense.ToString() : "--";
     }
 
     // ---------- 화면 만들기 ----------
@@ -208,21 +199,9 @@ public class CharacterArchiveScreen : MonoBehaviour
         if (bg == null) bg = gameObject.AddComponent<Image>();
         bg.color = background; bg.raycastTarget = true; // 뒤쪽 메인 화면 클릭 차단
 
-        if (concrete != null)
-        {
-            var wall = Rect(transform, "ConcreteWall", 0, 0, 0, 0); Stretch(wall);
-            var wallImage = wall.gameObject.AddComponent<RawImage>(); wallImage.raycastTarget = false;
-            wallImage.texture = concrete; wallImage.color = new Color(.62f, .6f, .58f); wallImage.uvRect = new Rect(0, 0, 3f, 1.7f);
-        }
-        else cardFill = new Color(.055f, .057f, .062f);
         layout = Rect(transform, "ArchiveLayout", 0, 0, 1920, 1080);
         layout.anchorMin = layout.anchorMax = layout.pivot = Vector2.one * .5f;
         layout.anchoredPosition = Vector2.zero;
-        // 벽에 번진 얼룩(카드 뒤)
-        Stain(layout, 4, 260, 1010, 900, 0, .8f);
-        Stain(layout, 3, 820, 110, 420, 0, .7f);
-        Stain(layout, 0, 1650, 980, 640, 20, .6f);
-
         BuildHeader();
         BuildGrid();
         BuildFooter();
@@ -230,32 +209,19 @@ public class CharacterArchiveScreen : MonoBehaviour
         BuildDetail();
     }
 
-    private RawImage Stain(Transform parent, int variant, float x, float y, float size, float rotation, float alpha)
-    {
-        if (stains == null || stains.Length == 0) return null;
-        var tex = stains[Mathf.Abs(variant) % stains.Length];
-        if (tex == null) return null;
-        var rect = Rect(parent, "Stain", 0, 0, size, size);
-        rect.pivot = new Vector2(.5f, .5f); rect.anchoredPosition = new Vector2(x, -y);
-        rect.localEulerAngles = new Vector3(0, 0, rotation);
-        var image = rect.gameObject.AddComponent<RawImage>(); image.raycastTarget = false;
-        image.texture = tex; image.color = new Color(1, 1, 1, alpha);
-        return image;
-    }
-
     private void BuildHeader()
     {
-        Shape(layout, "Slash1", 26, 18, 28, 40, accent * .85f, new[] { V(.55f, 1), V(1, 1), V(.45f, 0), V(0, 0) });
-        Shape(layout, "Slash2", 50, 18, 28, 40, accent * .85f, new[] { V(.55f, 1), V(1, 1), V(.45f, 0), V(0, 0) });
-        Label(layout, "Title", 100, 6, 700, 64, "SUBJECT ARCHIVE", 42, textLight, TextAnchor.MiddleLeft, FontStyle.Bold);
-        Img(layout, "HeaderLine", 0, 76, 1920, 2, line);
+        Img(layout, "HeaderAccent", 52, 34, 8, 48, accent);
+        Label(layout, "Title", 82, 18, 340, 80, "캐릭터 관리", 46, textLight, TextAnchor.MiddleLeft);
+        Label(layout, "Section", 394, 20, 400, 80, "SUBJECT ARCHIVE", 24, textDim, TextAnchor.MiddleLeft);
+        Img(layout, "HeaderLine", 52, 112, 1808, 2, line);
 
         // 검색창
-        var box = Rect(layout, "Search", 1158, 15, 398, 48);
+        var box = Rect(layout, "Search", 1122, 34, 398, 48);
         var boxFill = box.gameObject.AddComponent<Image>(); boxFill.color = new Color(.045f, .046f, .05f);
         Outline(box, frame * .9f, 2);
         var icon = Raw(box, "Icon", 16, 12, 24, 24, PixelArt.Magnifier); icon.color = textDim;
-        var placeholder = Label(box, "Placeholder", 54, 0, 330, 48, "Search subject...", 22, textDim * .9f, TextAnchor.MiddleLeft);
+        var placeholder = Label(box, "Placeholder", 54, 0, 330, 48, "이름 또는 코드 검색", 22, textDim * .9f, TextAnchor.MiddleLeft);
         var input = Label(box, "Text", 54, 0, 330, 48, "", 22, textLight, TextAnchor.MiddleLeft);
         input.supportRichText = false;
         search = box.gameObject.AddComponent<InputField>();
@@ -264,16 +230,16 @@ public class CharacterArchiveScreen : MonoBehaviour
         search.characterLimit = 24;
         search.onValueChanged.AddListener(_ => { Refresh(); scroll.verticalNormalizedPosition = 1f; });
 
-        Img(layout, "SearchDivider", 1590, 22, 2, 34, line * 1.4f);
-        allButton = Toggle("AllButton", 1622, 100, "ALL", out allFill, out allBorder, out allText);
+        Img(layout, "SearchDivider", 1554, 41, 2, 34, line * 1.4f);
+        allButton = Toggle("AllButton", 1586, 100, "전체", out allFill, out allBorder, out allText);
         allButton.onClick.AddListener(() => SetUnlockedOnly(false));
-        unlockedButton = Toggle("UnlockedButton", 1734, 162, "UNLOCKED", out unlockedFill, out unlockedBorder, out unlockedText);
+        unlockedButton = Toggle("UnlockedButton", 1698, 162, "해금만 보기", out unlockedFill, out unlockedBorder, out unlockedText);
         unlockedButton.onClick.AddListener(() => SetUnlockedOnly(true));
     }
 
     private Button Toggle(string name, float x, float w, string text, out MenuShape fill, out MenuShape border, out Text label)
     {
-        var rect = Rect(layout, name, x, 15, w, 48);
+        var rect = Rect(layout, name, x, 34, w, 48);
         fill = rect.gameObject.AddComponent<MenuShape>(); fill.raycastTarget = true;
         border = Outline(rect, frame, 2);
         label = Label(rect, "Label", 0, 0, w, 48, text, 22, textLight, TextAnchor.MiddleCenter);
@@ -282,7 +248,7 @@ public class CharacterArchiveScreen : MonoBehaviour
 
     private void BuildGrid()
     {
-        var view = Rect(layout, "Viewport", 50, 108, 1810, 896);
+        var view = Rect(layout, "Viewport", 50, 146, 1810, 842);
         view.gameObject.AddComponent<Image>().color = Color.clear; // 드래그/휠 입력 받기
         view.gameObject.AddComponent<RectMask2D>().padding = new Vector4(0, 0, 0, -20); // 선택 카드 빛이 위에서 잘리지 않게 약간 여유
 
@@ -295,10 +261,10 @@ public class CharacterArchiveScreen : MonoBehaviour
         grid.constraint = GridLayoutGroup.Constraint.FixedColumnCount; grid.constraintCount = 4;
         content.gameObject.AddComponent<ContentSizeFitter>().verticalFit = ContentSizeFitter.FitMode.PreferredSize;
 
-        emptyText = Label(view, "Empty", 0, 380, 1810, 60, "NO MATCHING SUBJECTS", 28, textDim, TextAnchor.MiddleCenter);
+        emptyText = Label(view, "Empty", 0, 380, 1810, 60, "검색 결과가 없습니다", 28, textDim, TextAnchor.MiddleCenter);
 
         // 오른쪽 스크롤바
-        var track = Rect(layout, "Scrollbar", 1874, 112, 8, 884);
+        var track = Rect(layout, "Scrollbar", 1876, 152, 5, 804);
         track.gameObject.AddComponent<Image>().color = new Color(.16f, .165f, .17f);
         var area = Rect(track, "SlidingArea", 0, 0, 0, 0); Stretch(area);
         var handle = Rect(area, "Handle", 0, 0, 0, 0); Stretch(handle);
@@ -309,24 +275,25 @@ public class CharacterArchiveScreen : MonoBehaviour
 
         scroll = view.gameObject.AddComponent<ScrollRect>();
         scroll.content = content; scroll.viewport = view; scroll.horizontal = false;
-        scroll.verticalScrollbar = bar; scroll.verticalScrollbarVisibility = ScrollRect.ScrollbarVisibility.Permanent;
+        scroll.verticalScrollbar = bar; scroll.verticalScrollbarVisibility = ScrollRect.ScrollbarVisibility.AutoHide;
         scroll.movementType = ScrollRect.MovementType.Clamped; scroll.scrollSensitivity = 45;
     }
 
     private void BuildFooter()
     {
-        Img(layout, "FooterLine", 0, 1008, 1920, 2, line);
-        var back = Rect(layout, "BackButton", 18, 1016, 176, 58);
+        Img(layout, "FooterLine", 52, 992, 1808, 2, line);
+        var back = Rect(layout, "BackButton", 40, 1006, 176, 58);
         var fill = back.gameObject.AddComponent<Image>(); fill.color = Color.clear;
         Raw(back, "Arrow", 14, 17, 14, 24, PixelArt.Chevron).color = textLight;
-        Label(back, "Label", 46, 0, 130, 58, "BACK", 32, textLight, TextAnchor.MiddleLeft);
+        Label(back, "Label", 46, 0, 130, 58, "뒤로", 28, textLight, TextAnchor.MiddleLeft);
         backButton = MakeButton(back.gameObject, fill);
         var colors = backButton.colors; colors.normalColor = Color.clear;
         colors.highlightedColor = colors.selectedColor = new Color(accent.r, accent.g, accent.b, .18f);
         colors.pressedColor = new Color(accent.r, accent.g, accent.b, .35f); backButton.colors = colors;
         backButton.onClick.AddListener(() => BackRequested?.Invoke());
-        Img(layout, "FooterDivider", 198, 1022, 2, 46, line * 1.4f);
-        countText = Label(layout, "Count", 1000, 1016, 890, 58, "", 32, textLight, TextAnchor.MiddleRight);
+        Img(layout, "FooterDivider", 196, 1018, 2, 36, line * 1.4f);
+        Label(layout, "Hint", 230, 1006, 760, 58, "카드를 선택하면 상세 기록을 볼 수 있습니다.", 23, textDim, TextAnchor.MiddleLeft);
+        countText = Label(layout, "Count", 1000, 1006, 860, 58, "", 26, textLight, TextAnchor.MiddleRight);
     }
 
     private Card BuildCard(CharacterData data)
@@ -336,33 +303,16 @@ public class CharacterArchiveScreen : MonoBehaviour
         root.transform.SetParent(scroll.content, false);
         c.root = root;
         var corners = ChamferCorners(CardW, CardH, Chamfer);
-        c.glow = new MenuShape[3];
-        for (int i = 0; i < 3; i++)
-        {
-            float grow = 4 + i * 4;
-            var g = Shape(root.transform, "Glow" + i, -grow, -grow, CardW + grow * 2, CardH + grow * 2, new Color(accent.r, accent.g, accent.b, .16f - i * .045f),
-                ChamferCorners(CardW + grow * 2, CardH + grow * 2, Chamfer + grow * .6f));
-            c.glow[i] = g;
-        }
         c.fill = Shape(root.transform, "Fill", 0, 0, CardW, CardH, cardFill, corners); c.fill.raycastTarget = true;
-        int seed = cards.Count;
-        if (concrete != null)
-        {
-            // 카드마다 콘크리트의 다른 부분을 쓴다
-            var rng = new System.Random(seed * 31 + 5);
-            c.fill.texture = concrete;
-            c.fill.uvRect = new Rect((float)rng.NextDouble(), (float)rng.NextDouble(), CardW / 512f, CardH / 512f);
-        }
         c.border = Shape(root.transform, "Border", 0, 0, CardW, CardH, frame, corners); c.border.outlineWidth = 2;
-        c.border.wear = .5f; c.border.wearSeed = seed * 97 + 3; // 군데군데 벗겨진 테두리
         var t = root.transform;
 
         c.code = Label(t, "Code", 24, 12, 240, 44, "", 30, textLight, TextAnchor.MiddleLeft);
         c.status = Label(t, "Status", 180, 16, CardW - 24 - 180, 36, "", 22, textDim, TextAnchor.MiddleRight);
         c.statusIcon = Raw(t, "StatusIcon", 300, 23, 22, 22, PixelArt.Person);
-        Img(t, "LineTop", 18, 60, CardW - 36, 2, line);
+        Rect(t, "Display", 16, 66, CardW - 32, 410).gameObject.AddComponent<CrewDisplay>().raycastTarget = false;
 
-        c.portraitBox = new Rect(24, 84, CardW - 48, 376);
+        c.portraitBox = new Rect(32, 90, CardW - 64, 362);
         c.portrait = Raw(t, "Portrait", (CardW - 224) / 2, 100, 224, 336, PixelArt.Figure);
 
         // 잠긴 캐릭터: 모서리 괄호 + REDACTED 표시
@@ -378,16 +328,18 @@ public class CharacterArchiveScreen : MonoBehaviour
         Outline(tag, accent, 2);
         Label(tag, "Label", 0, 0, 206, 50, "REDACTED", 28, accent, TextAnchor.MiddleCenter);
 
-        Img(t, "LineMid", 18, 474, CardW - 36, 2, line);
-        c.title = Label(t, "Name", 22, 484, CardW - 40, 48, "", 31, textLight, TextAnchor.MiddleLeft, FontStyle.Bold);
-        c.role = Label(t, "Role", 24, 530, CardW - 44, 32, "", 21, textDim, TextAnchor.MiddleLeft);
-        Img(t, "LineBottom", 18, 570, CardW - 36, 2, line);
-        c.description = Label(t, "Description", 24, 580, CardW - 46, 88, "", 21, textLight, TextAnchor.UpperLeft);
-        c.description.lineSpacing = 1.1f;
-
-        // 몇몇 카드에는 옅은 물자국(글자를 덜 가리도록 모서리 쪽)
-        if (seed % 3 == 0) Stain(t, seed % 3, seed % 2 == 0 ? CardW - 90 : 100, seed % 4 == 0 ? 170 : 430, 220, seed * 47, .45f);
-
+        c.title = Label(t, "Name", 24, 495, CardW - 48, 54, "", 40, textLight, TextAnchor.MiddleLeft);
+        c.role = Label(t, "Role", 24, 550, CardW - 48, 34, "", 24, textDim, TextAnchor.MiddleLeft);
+        c.description = Label(t, "Description", 24, 606, CardW - 48, 72, "", 22, textLight, TextAnchor.UpperLeft);
+        Img(t, "LineBottom", 24, 680, CardW - 48, 2, line);
+        string[] titles = { "HP", "ATK", "DEF" };
+        for (int i = 0; i < 3; i++)
+        {
+            float x = 22 + i * 130;
+            if (i > 0) Img(t, "Divider", x, 710, 2, 62, line);
+            Label(t, titles[i], x, 700, 130, 30, titles[i], 22, textDim, TextAnchor.MiddleCenter);
+            c.values[i] = Label(t, "Value", x, 731, 130, 48, "", 34, textLight, TextAnchor.MiddleCenter);
+        }
         c.button = MakeButton(c.fill.gameObject, c.border);
         c.button.onClick.AddListener(() =>
         {
@@ -416,26 +368,19 @@ public class CharacterArchiveScreen : MonoBehaviour
         detailPanel = Rect(root, "Panel", 0, 0, DW, DH);
         detailPanel.anchorMin = detailPanel.anchorMax = detailPanel.pivot = new Vector2(.5f, .5f);
         detailPanel.anchoredPosition = Vector2.zero;
-        var block = detailPanel.gameObject.AddComponent<Image>(); block.color = new Color(.045f, .043f, .041f, .97f); // 창 안 클릭은 닫지 않음
-        if (concrete != null)
-        {
-            var slab = Raw(detailPanel, "Concrete", 0, 0, DW, DH, concrete);
-            slab.color = new Color(.42f, .4f, .38f, .55f); slab.uvRect = new Rect(.2f, .3f, DW / 512f, DH / 512f);
-        }
-        Stain(detailPanel, 4, 300, DH - 60, 640, 0, .55f);
-        Stain(detailPanel, 0, DW - 380, 120, 300, 40, .35f);
-        var outer = Outline(detailPanel, frame, 4); outer.wear = .4f; outer.wearSeed = 11;
+        var block = detailPanel.gameObject.AddComponent<Image>(); block.color = cardFill;
+        Outline(detailPanel, frame, 2);
 
         // 왼쪽: 캐릭터
         var pBox = Rect(detailPanel, "PortraitFrame", 44, 40, 416, 540);
-        var pFill = pBox.gameObject.AddComponent<Image>(); pFill.color = new Color(.025f, .024f, .023f, .92f);
-        var pLine = Outline(pBox, frame, 3); pLine.wear = .45f; pLine.wearSeed = 21;
+        pBox.gameObject.AddComponent<CrewDisplay>().raycastTarget = false;
+        Outline(pBox, frame, 2);
         detailPortraitBox = new Rect(56, 52, 392, 516);
         detailPortrait = Raw(detailPanel, "Portrait", 56, 52, 392, 516, PixelArt.Figure);
 
         var nameBar = Rect(detailPanel, "NameBar", 44, 600, 416, 86);
         nameBar.gameObject.AddComponent<Image>().color = accentDark;
-        var nLine = Outline(nameBar, accent, 3); nLine.wear = .35f; nLine.wearSeed = 31;
+        Outline(nameBar, accent, 2);
         detailCode = Label(nameBar, "Code", 22, 6, 380, 30, "", 22, textDim, TextAnchor.MiddleLeft);
         detailName = Label(nameBar, "Name", 22, 32, 380, 50, "", 38, textLight, TextAnchor.MiddleLeft, FontStyle.Bold);
 
@@ -445,8 +390,9 @@ public class CharacterArchiveScreen : MonoBehaviour
         detailStats = Label(detailPanel, "Stats", rx, 84, rw, 34, "", 24, textDim, TextAnchor.MiddleLeft);
         detailDescription = Label(detailPanel, "Description", rx, 124, rw, 64, "", 22, textLight * .92f, TextAnchor.UpperLeft);
         Img(detailPanel, "InfoLine", rx, 196, rw, 2, line);
-        Label(detailPanel, "CardsTitle", rx, 206, rw, 34, "UNIQUE CARDS", 24, textDim, TextAnchor.MiddleLeft, FontStyle.Bold);
+        Label(detailPanel, "CardsTitle", rx, 206, rw, 34, "고유 카드", 24, textDim, TextAnchor.MiddleLeft, FontStyle.Bold);
 
+        noCards = Label(detailPanel, "NoCards", rx, 284, rw, 76, "등록된 고유 카드가 없습니다.", 26, textDim, TextAnchor.MiddleLeft);
         // 오른쪽: 고유 카드 4칸
         const float cw = 232, ch = 368, gap = 24;
         detailCards = new DetailCard[CharacterData.UniqueCardCount];
@@ -481,7 +427,6 @@ public class CharacterArchiveScreen : MonoBehaviour
         dc.title = Label(rect, "Name", 14, 258, w - 28, 40, "", 24, textLight, TextAnchor.MiddleLeft, FontStyle.Bold);
         dc.body = Label(rect, "Description", 14, 300, w - 28, h - 310, "", 18, textDim, TextAnchor.UpperLeft);
         dc.border = Shape(rect, "Border", 0, 0, w, h, frame, corners); dc.border.outlineWidth = 2;
-        dc.border.wear = .45f; dc.border.wearSeed = 40 + index * 7;
         return dc;
     }
 
@@ -510,18 +455,22 @@ public class CharacterArchiveScreen : MonoBehaviour
             detailPortrait.texture = PixelArt.Figure; detailPortrait.uvRect = new Rect(0, 0, 1, 1);
         }
 
+        bool anyCards = false;
         for (int i = 0; i < detailCards.Length; i++)
         {
             var card = data.uniqueCards != null && i < data.uniqueCards.Length ? data.uniqueCards[i] : null;
             var dc = detailCards[i];
             bool empty = card == null || card.IsEmpty;
+            anyCards |= !empty;
+            dc.fill.transform.parent.gameObject.SetActive(!empty);
             dc.art.sprite = empty ? null : card.art;
             dc.art.enabled = !empty && card.art != null;
-            dc.title.text = empty ? "EMPTY" : card.cardName;
+            dc.title.text = empty ? "" : card.cardName;
             dc.title.color = empty ? textDim * .8f : textLight;
-            dc.body.text = empty ? "카드 정보 없음" : card.description;
+            dc.body.text = empty ? "" : card.description;
         }
 
+        noCards.enabled = !anyCards;
         detailRoot.SetActive(true);
         detailRoot.transform.SetAsLastSibling();
         detailOpenedAt = Time.unscaledTime;

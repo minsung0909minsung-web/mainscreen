@@ -30,7 +30,7 @@ public static class CharacterArchiveInstaller
     private static void ConvertLoadButton(GameObject root, MainMenuScreen menu)
     {
         var design = root.transform.Find("SketchLayout");
-        var button = design.Find("CharactersButton") ?? design.Find("LoadGameButton");
+        var button = design.Find("TerminalRoom/CharactersButton") ?? design.Find("CharactersButton") ?? design.Find("LoadGameButton");
         if (button == null) throw new System.InvalidOperationException("LoadGameButton not found in SketchLayout");
         button.name = "CharactersButton";
         var border = button.Find("LoadGameButtonBorder"); if (border != null) border.name = "CharactersButtonBorder";
@@ -47,8 +47,6 @@ public static class CharacterArchiveInstaller
         var screen = L.Rect(root.transform, ScreenName, 0, 0, 0, 0); L.Stretch(screen);
         var bg = screen.gameObject.AddComponent<Image>(); bg.color = new Color(.05f, .048f, .046f);
         var archive = screen.gameObject.AddComponent<CharacterArchiveScreen>();
-        archive.concrete = RuinedLabArt.Concrete; // 폐허 실험실 테마
-        archive.stains = RuinedLabArt.Stains;
         archive.roster = AssetDatabase.FindAssets("t:CharacterData", new[] { CharacterFolder })
             .Select(AssetDatabase.GUIDToAssetPath).OrderBy(p => p)
             .Select(AssetDatabase.LoadAssetAtPath<CharacterData>).Where(c => c != null).ToArray();

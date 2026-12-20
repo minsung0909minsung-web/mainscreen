@@ -1,0 +1,25 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4f1e09b31bb864a4b84624bd4142315c, type: 3}
+  m_Name: 22_black_blindfold
+  m_EditorClassIdentifier: Assembly-CSharp::ItemData
+  id: black_blindfold
+  displayName: "\uAC80\uC740 \uC548\uB300"
+  rarity: 0
+  icon: {fileID: 21300000, guid: 2f3ccc51799311f4dbe1ca78e19a46bf, type: 3}
+  cooldownIcon: {fileID: 0}
+  tags:
+  - "\uD328\uC2DC\uBE0C"
+  flavor: "\uCC22\uC5B4\uC9C0\uC9C4 \uC54A\uC558\uAD6C\uB098?"
+  effect: "\uCE58\uC720 \uBCF4\uB108\uC2A4 5%"
+  recipe: []
+  note: 

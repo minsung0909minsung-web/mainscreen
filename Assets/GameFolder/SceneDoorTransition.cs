@@ -6,7 +6,7 @@ using UnityEngine.SceneManagement;
 using UnityEngine.UI;
 
 // 양옆에서 톱니처럼 맞물리는 방폭문이 '쾅' 닫히고 → 그 뒤에서 씬을 불러온 뒤 → 문이 열리며 새 화면이 보이는 전환.
-// 사용: SceneDoorTransition.LoadScene("LoadingScene");
+// 사용: SceneDoorTransition.LoadScene("LoadingScene");  같은 씬 안에서 화면만 바꿀 때: SceneDoorTransition.Play(() => 화면 바꾸기);
 // 문 그림과 소리는 DoorArt가 코드로 만든다(게임 시작 시 미리 계산). 소리는 SFX 음량을 따른다.
 public class SceneDoorTransition : MonoBehaviour
 {
@@ -46,17 +46,30 @@ public class SceneDoorTransition : MonoBehaviour
         DontDestroyOnLoad(go);
         instance = go.AddComponent<SceneDoorTransition>();
         instance.Build();
-        instance.StartCoroutine(instance.Run(sceneName));
+        instance.StartCoroutine(instance.Run(sceneName, null));
+        return true;
+    }
+
+    /// <summary>철문이 닫혔다 열리는 동안(닫혀 있을 때) whileClosed를 실행한다. 씬은 바꾸지 않는다. 이미 전환 중이면 false.
+    /// 시작 화면 음악을 줄이는 Closing 이벤트는 보내지 않는다(같은 씬에 남으므로).</summary>
+    public static bool Play(Action whileClosed)
+    {
+        if (instance != null) return false;
+        var go = new GameObject("SceneDoorTransition");
+        DontDestroyOnLoad(go);
+        instance = go.AddComponent<SceneDoorTransition>();
+        instance.Build();
+        instance.StartCoroutine(instance.Run(null, whileClosed ?? (() => { })));
         return true;
     }
 
     private void OnDestroy() { if (instance == this) instance = null; }
 
-    private IEnumerator Run(string sceneName)
+    private IEnumerator Run(string sceneName, Action whileClosed)
     {
         GameSettings.Initialize();
         audioSource.volume = volume * GameSettings.Current.sfx;
-        Closing?.Invoke();
+        if (whileClosed == null) Closing?.Invoke();
         yield return null; // 캔버스 크기가 정해진 뒤에 문 위치를 계산한다
         float width = OpenOffset();
 
@@ -85,8 +98,12 @@ public class SceneDoorTransition : MonoBehaviour
 
         // 3) 닫힌 동안 다음 씬을 불러온다 (경고등은 천천히 깜빡)
         float closedAt = Time.realtimeSinceStartup;
-        var operation = SceneManager.LoadSceneAsync(sceneName, LoadSceneMode.Single);
-        while (operation != null && !operation.isDone) { Pulse(closedAt); yield return null; }
+        if (whileClosed != null) whileClosed();
+        else
+        {
+            var operation = SceneManager.LoadSceneAsync(sceneName, LoadSceneMode.Single);
+            while (operation != null && !operation.isDone) { Pulse(closedAt); yield return null; }
+        }
         yield return null; // 새 씬이 첫 프레임을 그리게 한 번 기다림
         while (Time.realtimeSinceStartup - closedAt < holdClosedSeconds) { Pulse(closedAt); yield return null; }
 

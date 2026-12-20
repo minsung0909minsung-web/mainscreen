@@ -35,13 +35,27 @@ public static class CharacterSelectBuilder
     private const string CharacterFolder = DataFolder + "/Characters", SectorFolder = DataFolder + "/Sectors";
     private const int RosterSlotCount = 8;
 
-    // 폐허가 된 실험실 테마: 금 간 콘크리트 위의 낡은 패널, 핏빛 강조색, 번진 얼룩(RuinedLabArt)
-    private static readonly Color Background = new Color(.05f, .048f, .046f), CardIdle = new Color(.075f, .072f, .068f, .84f);
-    private static readonly Color CardActive = new Color(.3f, .045f, .04f, .88f);
-    private static readonly Color Inset = new Color(.035f, .033f, .031f, .88f), LineColor = new Color(.34f, .32f, .3f, .85f);
-    private static readonly Color FrameIdle = new Color(.4f, .38f, .35f), TabColor = new Color(.3f, .285f, .27f);
-    private static readonly Color Accent = new Color(.66f, .08f, .065f), AccentDark = new Color(.3f, .035f, .03f);
-    private static readonly Color TextLight = new Color(.88f, .86f, .81f), TextDim = new Color(.62f, .6f, .56f);
+    static readonly Color Background = CrewPalette.Back, CardIdle = CrewPalette.Card, CardActive = CrewPalette.Selected,
+        Inset = CrewPalette.Back, LineColor = CrewPalette.Line, FrameIdle = CrewPalette.Edge, TabColor = CrewPalette.Line,
+        Accent = CrewPalette.Signal, AccentDark = CrewPalette.Rust, TextLight = CrewPalette.Ink, TextDim = CrewPalette.Muted;
+
+    [MenuItem("Tools/Main Menu/Rebuild Character Screens")]
+    public static void InstallCharacterScreens()
+    {
+        var root = PrefabUtility.LoadPrefabContents(L.PrefabPath);
+        try
+        {
+            var menu = root.GetComponent<MainMenuScreen>();
+            var old = menu.startScreen;
+            int index = old.transform.GetSiblingIndex();
+            Object.DestroyImmediate(old);
+            Build(root, menu);
+            menu.startScreen.transform.SetSiblingIndex(index);
+            CharacterArchiveInstaller.Build(root, menu);
+            PrefabUtility.SaveAsPrefabAsset(root, L.PrefabPath);
+        }
+        finally { PrefabUtility.UnloadPrefabContents(root); }
+    }
 
     [MenuItem("Tools/Character Select/Create Sample Data")]
     public static void CreateSampleDataMenu()
@@ -56,60 +70,61 @@ public static class CharacterSelectBuilder
 
         var screen = L.Rect(root.transform, "StartGameScreen", 0, 0, 0, 0); L.Stretch(screen);
         screen.gameObject.AddComponent<Image>().color = Background; // 뒤쪽 클릭 차단 겸 배경
-        var wall = L.Rect(screen, "ConcreteWall", 0, 0, 0, 0); L.Stretch(wall);
-        var wallImage = wall.gameObject.AddComponent<RawImage>(); wallImage.raycastTarget = false;
-        wallImage.texture = RuinedLabArt.Concrete; wallImage.color = new Color(.7f, .68f, .66f); wallImage.uvRect = new Rect(0, 0, 3f, 1.7f);
         var layout = L.Rect(screen, "Layout", 0, 0, 1920, 1080);
         layout.anchorMin = layout.anchorMax = layout.pivot = Vector2.one * .5f;
         layout.anchoredPosition = Vector2.zero;
-        // 벽에 번진 얼룩(패널 뒤)
-        Stain(layout, 4, 300, 1000, 900, 0, .8f);
-        Stain(layout, 3, 1050, 120, 420, 0, .7f);
-        Stain(layout, 0, 1700, 960, 620, 30, .6f);
-
         var select = screen.gameObject.AddComponent<CharacterSelectScreen>();
         select.roster = LoadAll<CharacterData>(CharacterFolder);
         select.sectors = LoadAll<SectorData>(SectorFolder);
         select.partySize = 3;
 
         // 헤더
-        L.Image(layout, "HeaderAccent", 30, 24, 12, 66, Accent);
-        TextAt(layout, "Title", "대원 편성", 58, 12, 360, 90, 64, TextLight, TextAnchor.MiddleLeft).fontStyle = FontStyle.Bold;
-        TextAt(layout, "Subtitle", "출격할 대원을 선택하세요", 420, 22, 600, 70, 28, TextDim, TextAnchor.MiddleLeft);
-        var counter = L.Poly(layout, "CountBadge", new[] { new Vector2(1700, 14), new Vector2(1890, 14), new Vector2(1890, 86), new Vector2(1670, 86) }, AccentDark);
-        select.countText = Fill(counter.transform, "0 / 3", 54, Accent);
-        select.countText.fontStyle = FontStyle.Bold;
-        L.Image(layout, "HeaderLine", 30, 104, 1860, 3, LineColor);
+        L.Image(layout, "HeaderAccent", 30, 32, 8, 48, Accent);
+        TextAt(layout, "Title", "대원 편성", 60, 16, 300, 80, 46, TextLight, TextAnchor.MiddleLeft);
+        TextAt(layout, "Subtitle", "SQUAD SETUP", 328, 18, 420, 80, 24, TextDim, TextAnchor.MiddleLeft);
+        TextAt(layout, "CountLabel", "편성 인원", 1460, 16, 260, 80, 24, TextDim, TextAnchor.MiddleRight);
+        select.countText = TextAt(layout, "Count", "", 1730, 16, 160, 80, 40, CrewPalette.Mint, TextAnchor.MiddleRight);
+        L.Image(layout, "HeaderLine", 30, 108, 1860, 2, LineColor);
 
         // 파티 카드 3장
         select.partyCards = new CharacterSelectScreen.PartyCard[select.partySize];
         for (int i = 0; i < select.partySize; i++) select.partyCards[i] = PartyCardAt(layout, i, 30 + i * 372, 130, 352, 600);
 
         // 로스터
-        L.Image(layout, "RosterLine", 30, 752, 1096, 3, LineColor);
+        TextAt(layout, "RosterLabel", "대원 목록", 30, 744, 170, 52, 25, TextLight, TextAnchor.MiddleLeft);
+        L.Image(layout, "RosterLine", 192, 770, 934, 2, LineColor);
         select.rosterSlots = new CharacterSelectScreen.RosterSlot[RosterSlotCount];
-        for (int i = 0; i < RosterSlotCount; i++) select.rosterSlots[i] = RosterSlotAt(layout, i, 34 + i * 137, 778, 122);
+        bool wide = select.roster.Length <= 4;
+        for (int i = 0; i < RosterSlotCount; i++)
+        {
+            float width = wide ? 259 : 123;
+            var slot = RosterSlotAt(layout, i, 30 + i * (wide ? 279 : 139), 806, width, 118);
+            select.rosterSlots[i] = slot;
+            if (wide && i < select.roster.Length)
+                slot.caption = TextAt(slot.root.transform, "Name", "", 114, 0, 137, 118, 26, TextLight, TextAnchor.MiddleCenter);
+        }
 
         // 섹터 패널
         SectorPanel(layout, select, 1150, 130, 740, 800);
 
         // 하단
-        L.Image(layout, "FooterLine", 30, 948, 1240, 3, LineColor);
-        menu.startBackButton = FlatButton(layout, "BackButton", "< 뒤로 (Esc)", 30, 978, 260, 76, 34);
-        select.hintText = TextAt(layout, "Hint", "", 320, 978, 1040, 76, 28, TextDim, TextAnchor.MiddleLeft);
-        var deploy = L.Poly(layout, "DeployButton", new[] { new Vector2(1440, 968), new Vector2(1890, 968), new Vector2(1890, 1064), new Vector2(1392, 1064) }, Accent);
-        Fill(deploy.transform, "출격  >>", 60, TextLight).fontStyle = FontStyle.Bold;
+        L.Image(layout, "FooterLine", 30, 948, 1860, 2, LineColor);
+        menu.startBackButton = FlatButton(layout, "BackButton", "<  뒤로", 30, 975, 200, 76, 28);
+        select.hintText = TextAt(layout, "Hint", "", 262, 975, 1060, 76, 25, TextDim, TextAnchor.MiddleLeft);
+        var deploy = L.Poly(layout, "DeployButton", new[] { new Vector2(1440, 968), new Vector2(1890, 968), new Vector2(1890, 1064), new Vector2(1392, 1064) }, Color.white);
+        Fill(deploy.transform, "출격   >>", 44, TextLight);
         select.deployButton = L.AttachButton(deploy);
-        var deployColors = select.deployButton.colors; deployColors.disabledColor = new Color(.38f, .38f, .38f); select.deployButton.colors = deployColors;
-
-        // 패널 위로 번진 옅은 얼룩(클릭은 통과)
-        Stain(layout, 3, 1760, 230, 300, 0, .55f);
-        Stain(layout, 1, 250, 650, 260, 70, .45f);
-        Stain(layout, 2, 900, 220, 220, 140, .4f);
+        var deployColors = select.deployButton.colors;
+        deployColors.normalColor = new Color32(191,55,34,255);
+        deployColors.selectedColor = deployColors.highlightedColor = new Color32(216,66,38,255);
+        deployColors.pressedColor = AccentDark;
+        deployColors.disabledColor = LineColor;
+        deployColors.fadeDuration = 0;
+        select.deployButton.colors = deployColors;
 
         // 실행 중 색
         select.accent = Accent; select.frameIdle = FrameIdle; select.cardIdle = CardIdle; select.cardActive = CardActive;
-        select.pipOff = new Color(.2f, .19f, .18f); select.lockedFrame = new Color(.2f, .12f, .11f); select.lockedText = new Color(.58f, .14f, .12f);
+        select.pipOff = LineColor; select.lockedFrame = new Color(.2f, .12f, .11f); select.lockedText = Accent;
 
         menu.startScreen = screen.gameObject;
         menu.newGameButton = select.deployButton;
@@ -124,27 +139,28 @@ public static class CharacterSelectBuilder
         var card = new CharacterSelectScreen.PartyCard();
         card.background = rect.gameObject.AddComponent<Image>();
         card.background.color = CardIdle; card.background.raycastTarget = false;
-        Slab(rect, w, h, index * 7 + 1);
 
-        L.Image(rect, "PortraitBack", 18, 62, w - 36, 296, Inset);
-        card.portrait = L.Image(rect, "Portrait", 18, 62, w - 36, 296, Color.white);
+
+        card.display = L.Rect(rect, "PortraitBack", 14, 60, w - 28, 300);
+        card.display.gameObject.AddComponent<CrewDisplay>().raycastTarget = false;
+        card.portrait = L.Image(rect, "Portrait", 22, 74, w - 44, 272, Color.white);
         card.portrait.preserveAspect = true; card.portrait.enabled = false; CenterPivot(card.portrait.rectTransform);
-        card.portraitPlaceholder = TextAt(rect, "PortraitPlaceholder", "빈 슬롯", 18, 62, w - 36, 296, 34, TextDim, TextAnchor.MiddleCenter);
+        card.portraitPlaceholder = TextAt(rect, "PortraitPlaceholder", "빈 슬롯", 18, 62, w - 36, 296, 26, TextDim, TextAnchor.MiddleCenter);
 
         var details = L.Rect(rect, "Details", 0, 370, w, h - 370);
         card.details = details.gameObject;
-        card.nameText = TextAt(details, "Name", "", 18, 0, w - 36, 56, 40, TextLight, TextAnchor.MiddleLeft);
-        card.nameText.fontStyle = FontStyle.Bold;
-        L.Image(details, "Divider1", 18, 58, w - 36, 2, LineColor);
-        card.roleText = TextAt(details, "Role", "", 18, 64, w - 36, 48, 28, TextLight, TextAnchor.MiddleLeft);
-        L.Image(details, "Divider2", 18, 116, w - 36, 2, LineColor);
-        card.statsText = TextAt(details, "Stats", "", 18, 122, w - 36, 48, 24, TextLight, TextAnchor.MiddleLeft);
-        card.descriptionText = TextAt(details, "Description", "", 18, 174, w - 36, 52, 20, TextDim, TextAnchor.UpperLeft);
+        card.nameText = TextAt(details, "Name", "", 18, 0, w - 36, 56, 36, TextLight, TextAnchor.MiddleLeft);
 
-        card.frame = Frame(rect, "Frame", 0, 0, w, h, 4, FrameIdle);
+
+        card.roleText = TextAt(details, "Role", "", 18, 50, w - 36, 38, 23, TextDim, TextAnchor.MiddleLeft);
+        L.Image(details, "Divider2", 18, 154, w - 36, 2, LineColor);
+        card.statsText = TextAt(details, "Stats", "", 18, 163, w - 36, 50, 23, CrewPalette.Mint, TextAnchor.MiddleLeft);
+        card.descriptionText = TextAt(details, "Description", "", 18, 93, w - 36, 56, 20, TextLight, TextAnchor.UpperLeft);
+
+        card.frame = Frame(rect, "Frame", 0, 0, w, h, 2, FrameIdle);
         var tab = L.Poly(rect, "NumberTab", new[] { new Vector2(0, 0), new Vector2(84, 0), new Vector2(58, 50), new Vector2(0, 50) }, TabColor);
-        Fill(tab.transform, (index + 1).ToString(), 38, TextLight).fontStyle = FontStyle.Bold;
-        var badge = L.Image(rect, "ActiveBadge", w - 132, 14, 116, 36, Accent);
+        Fill(tab.transform, (index + 1).ToString("00"), 28, TextLight).fontStyle = FontStyle.Bold;
+        var badge = L.Image(rect, "ActiveBadge", w - 132, 12, 116, 36, AccentDark);
         Fill(badge.transform, "선택 중", 22, TextLight);
         card.activeBadge = badge.gameObject;
 
@@ -152,18 +168,18 @@ public static class CharacterSelectBuilder
         return card;
     }
 
-    private static CharacterSelectScreen.RosterSlot RosterSlotAt(Transform parent, int index, float x, float y, float size)
+    private static CharacterSelectScreen.RosterSlot RosterSlotAt(Transform parent, int index, float x, float y, float width, float size)
     {
-        var rect = L.Rect(parent, $"RosterSlot{index + 1}", x, y, size, size);
+        var rect = L.Rect(parent, $"RosterSlot{index + 1}", x, y, width, size);
         var slot = new CharacterSelectScreen.RosterSlot { root = rect.gameObject };
-        rect.gameObject.AddComponent<Image>().color = Inset;
+        rect.gameObject.AddComponent<Image>().color = CardIdle;
         slot.portrait = L.Image(rect, "Portrait", 6, 6, size - 12, size - 12, Color.white);
         slot.portrait.preserveAspect = true; slot.portrait.enabled = false; CenterPivot(slot.portrait.rectTransform);
         slot.placeholder = TextAt(rect, "Placeholder", "", 6, 6, size - 12, size - 12, 18, TextLight, TextAnchor.MiddleCenter);
-        slot.frame = Frame(rect, "Frame", 0, 0, size, size, 4, FrameIdle);
-        slot.checkMark = L.Poly(rect, "CheckMark", new[] { new Vector2(size - 46, size), new Vector2(size, size - 46), new Vector2(size, size) }, Accent).gameObject;
+        slot.frame = Frame(rect, "Frame", 0, 0, width, size, 2, FrameIdle);
+        slot.checkMark = L.Poly(rect, "CheckMark", new[] { new Vector2(width - 26, size), new Vector2(width, size - 26), new Vector2(width, size) }, Accent).gameObject;
         slot.checkMark.SetActive(false);
-        slot.button = HitArea(rect, size, size);
+        slot.button = HitArea(rect, width, size);
         return slot;
     }
 
@@ -171,34 +187,33 @@ public static class CharacterSelectBuilder
     {
         var panel = L.Rect(parent, "SectorPanel", x, y, w, h);
         panel.gameObject.AddComponent<Image>().color = CardIdle;
-        Slab(panel, w, h, 99);
-        Frame(panel, "Frame", 0, 0, w, h, 3, FrameIdle);
-        select.sectorNameText = TextAt(panel, "SectorName", "", 28, 8, w - 56, 72, 42, TextLight, TextAnchor.MiddleLeft);
-        select.sectorNameText.fontStyle = FontStyle.Bold;
-        L.Image(panel, "TitleLine", 0, 80, w, 3, LineColor);
-
-        L.Image(panel, "PreviewBack", 14, 96, w - 28, 440, Inset);
-        select.sectorImage = L.Image(panel, "Preview", 14, 96, w - 28, 440, Color.white);
-        select.sectorImage.preserveAspect = true; select.sectorImage.enabled = false;
-        select.sectorPlaceholder = TextAt(panel, "PreviewPlaceholder", "섹터 이미지", 14, 96, w - 28, 440, 40, TextDim, TextAnchor.MiddleCenter);
-
-        select.prevSectorButton = FlatButton(panel, "PrevSectorButton", "<", 28, 556, 90, 62, 40);
-        select.nextSectorButton = FlatButton(panel, "NextSectorButton", ">", w - 118, 556, 90, 62, 40);
-        TextAt(panel, "ThreatLabel", "위협 등급", 150, 556, 210, 62, 30, TextLight, TextAnchor.MiddleRight);
+        Frame(panel, "Frame", 0, 0, w, h, 2, FrameIdle);
+        TextAt(panel, "Section", "작전 구역", 34, 20, 260, 60, 30, TextLight, TextAnchor.MiddleLeft);
+        select.prevSectorButton = FlatButton(panel, "PrevSectorButton", "<", 464, 24, 58, 52, 30);
+        select.sectorIndexText = TextAt(panel, "Index", "", 522, 24, 124, 52, 24, TextDim, TextAnchor.MiddleCenter);
+        select.nextSectorButton = FlatButton(panel, "NextSectorButton", ">", 646, 24, 58, 52, 30);
+        L.Image(panel, "TitleLine", 34, 98, w - 68, 2, LineColor);
+        L.Image(panel, "SectorInset", 34, 128, w - 68, 186, Inset);
+        L.Image(panel, "SectorMark", 34, 128, 6, 186, Accent);
+        select.sectorImage = L.Image(panel, "Preview", 456, 132, 244, 178, Color.white);
+        select.sectorImage.preserveAspect = true;
+        select.sectorPlaceholder = TextAt(panel, "SectorCode", "", 68, 151, 370, 46, 29, CrewPalette.Mint, TextAnchor.MiddleLeft);
+        select.sectorNameText = TextAt(panel, "SectorName", "", 66, 195, w - 132, 92, 58, TextLight, TextAnchor.MiddleLeft);
+        select.areaText = InfoRow(panel, "Area", "지역", 348, w);
+        select.objectiveText = InfoRow(panel, "Objective", "목표", 444, w);
+        select.riskText = InfoRow(panel, "Risk", "위험", 540, w);
+        TextAt(panel, "ThreatLabel", "위협 등급", 36, 646, 280, 62, 28, TextLight, TextAnchor.MiddleLeft);
+        select.threatText = TextAt(panel, "ThreatValue", "", 384, 646, 320, 62, 30, Accent, TextAnchor.MiddleRight);
         select.threatPips = new Graphic[5];
-        for (int i = 0; i < 5; i++) select.threatPips[i] = L.Image(panel, "ThreatPip" + (i + 1), 380 + i * 46, 570, 34, 34, FrameIdle);
-
-        L.Image(panel, "InfoLine", 28, 636, w - 56, 2, LineColor);
-        select.areaText = InfoRow(panel, "Area", "지역", 652, w);
-        select.objectiveText = InfoRow(panel, "Objective", "목표", 700, w);
-        select.riskText = InfoRow(panel, "Risk", "위험", 748, w);
+        for (int i = 0; i < 5; i++)
+            select.threatPips[i] = L.Image(panel, "ThreatPip" + i, 36 + i * 136, 726, 124, 18, FrameIdle);
     }
 
     private static Text InfoRow(Transform panel, string name, string label, float y, float w)
     {
-        TextAt(panel, name + "Label", label, 40, y, 120, 44, 28, TextLight, TextAnchor.MiddleLeft);
-        L.Image(panel, name + "Separator", 170, y + 10, 2, 24, LineColor);
-        return TextAt(panel, name + "Value", "", 192, y, w - 220, 44, 24, TextLight, TextAnchor.MiddleLeft);
+        TextAt(panel, name + "Label", label, 36, y, 122, 54, 25, TextDim, TextAnchor.MiddleLeft);
+        L.Image(panel, name + "Separator", 36, y + 74, w - 72, 2, LineColor);
+        return TextAt(panel, name + "Value", "", 166, y, w - 202, 54, 28, TextLight, TextAnchor.MiddleLeft);
     }
 
     // 투명 클릭 영역. 기본은 완전 투명, 호버/누름 시 옅게 밝아지고 비활성 시 어두워진다.
@@ -210,10 +225,10 @@ public static class CharacterSelectBuilder
         button.targetGraphic = image;
         var colors = button.colors;
         colors.normalColor = new Color(1, 1, 1, 0);
-        colors.highlightedColor = colors.selectedColor = new Color(1, 1, 1, .07f);
+        colors.highlightedColor = colors.selectedColor = new Color(.6f, 1, .9f, .045f);
         colors.pressedColor = new Color(1, 1, 1, .14f);
-        colors.disabledColor = new Color(0, 0, 0, .35f);
-        colors.fadeDuration = .08f;
+        colors.disabledColor = Color.clear;
+        colors.fadeDuration = 0;
         button.colors = colors;
         return button;
     }
@@ -226,7 +241,7 @@ public static class CharacterSelectBuilder
         var button = rect.gameObject.AddComponent<Button>();
         button.targetGraphic = image;
         var colors = button.colors;
-        colors.normalColor = new Color(.14f, .145f, .15f);
+        colors.normalColor = CardIdle;
         colors.highlightedColor = colors.selectedColor = new Color(.32f, .1f, .1f);
         colors.pressedColor = new Color(.5f, .1f, .11f);
         colors.disabledColor = new Color(.1f, .1f, .1f, .6f);
@@ -241,7 +256,6 @@ public static class CharacterSelectBuilder
     {
         var shape = L.Rect(parent, name, x, y, w, h).gameObject.AddComponent<MenuShape>();
         shape.outlineWidth = width; shape.color = color; shape.raycastTarget = false;
-        shape.wear = .5f; shape.wearSeed = (parent.name + name).GetHashCode(); // 군데군데 벗겨진 테두리
         return shape;
     }
 
@@ -251,29 +265,6 @@ public static class CharacterSelectBuilder
         var size = rect.sizeDelta;
         rect.pivot = new Vector2(.5f, .5f);
         rect.anchoredPosition += new Vector2(size.x * .5f, -size.y * .5f);
-    }
-
-    // 패널에 콘크리트 질감을 한 겹(패널마다 다른 부분)
-    private static RawImage Slab(Transform parent, float w, float h, int seed)
-    {
-        var rect = L.Rect(parent, "Concrete", 0, 0, w, h);
-        rect.SetSiblingIndex(0);
-        var image = rect.gameObject.AddComponent<RawImage>(); image.raycastTarget = false;
-        image.texture = RuinedLabArt.Concrete; image.color = new Color(.5f, .48f, .46f, .42f);
-        var r = new System.Random(seed);
-        image.uvRect = new Rect((float)r.NextDouble(), (float)r.NextDouble(), w / 512f, h / 512f);
-        return image;
-    }
-
-    // 얼룩 하나. (x, y)는 가운데 위치(1920x1080 기준), rotation은 도 단위.
-    private static RawImage Stain(Transform parent, int variant, float x, float y, float size, float rotation, float alpha)
-    {
-        var rect = L.Rect(parent, "Stain" + (variant + 1), 0, 0, size, size);
-        rect.pivot = new Vector2(.5f, .5f); rect.anchoredPosition = new Vector2(x, -y);
-        rect.localEulerAngles = new Vector3(0, 0, rotation);
-        var image = rect.gameObject.AddComponent<RawImage>(); image.raycastTarget = false;
-        image.texture = RuinedLabArt.Stains[variant]; image.color = new Color(1, 1, 1, alpha);
-        return image;
     }
 
     private static Text TextAt(Transform parent, string name, string text, float x, float y, float w, float h, int size, Color color, TextAnchor anchor)

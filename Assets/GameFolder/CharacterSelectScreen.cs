@@ -17,6 +17,7 @@ public class CharacterSelectScreen : MonoBehaviour
         public GameObject activeBadge;
         public GameObject details;     // 이름/역할/스탯/설명 묶음. 빈 슬롯이면 숨김
         public Image portrait;
+        public RectTransform display;
         public Text portraitPlaceholder, nameText, roleText, statsText, descriptionText;
     }
 
@@ -28,7 +29,7 @@ public class CharacterSelectScreen : MonoBehaviour
         public MenuShape frame;
         public GameObject checkMark;
         public Image portrait;
-        public Text placeholder;
+        public Text placeholder, caption;
     }
 
     [Header("Data")]
@@ -46,7 +47,7 @@ public class CharacterSelectScreen : MonoBehaviour
     [Header("Sector")]
     public Text sectorNameText;
     public Image sectorImage;
-    public Text sectorPlaceholder;
+    public Text sectorPlaceholder, sectorIndexText, threatText;
     public Graphic[] threatPips = new Graphic[0];
     public Text areaText, objectiveText, riskText;
     public Button prevSectorButton, nextSectorButton;
@@ -199,7 +200,10 @@ public class CharacterSelectScreen : MonoBehaviour
             card.frame.color = active ? accent : frameIdle;
             card.activeBadge.SetActive(active);
             card.details.SetActive(data != null);
-            SetPortrait(card.portrait, card.portraitPlaceholder, data, "빈 슬롯");
+            float height = data == null ? 524 : 300;
+            card.display.SetSizeWithCurrentAnchors(RectTransform.Axis.Vertical, height);
+            card.portraitPlaceholder.rectTransform.SetSizeWithCurrentAnchors(RectTransform.Axis.Vertical, height);
+            SetPortrait(card.portrait, card.portraitPlaceholder, data, "편성 대기");
             if (data == null) continue;
             card.nameText.text = data.displayName;
             card.roleText.text = data.role;
@@ -214,6 +218,11 @@ public class CharacterSelectScreen : MonoBehaviour
             bool isSelected = selected.Contains(i);
             bool unlocked = IsUnlocked(i);
             slot.checkMark.SetActive(isSelected);
+            if (slot.caption)
+            {
+                slot.caption.text = unlocked ? roster[i].displayName : "잠김";
+                slot.caption.color = isSelected ? CrewPalette.Mint : CrewPalette.Ink;
+            }
             slot.frame.color = isSelected ? accent : unlocked ? frameIdle : lockedFrame;
             if (unlocked)
             {
@@ -234,17 +243,22 @@ public class CharacterSelectScreen : MonoBehaviour
         deployButton.interactable = IsPartyFull;
         hintText.text = IsPartyFull
             ? "편성 완료. 출격 버튼을 누르세요."
-            : $"아래 목록에서 출격할 대원 {partySize}명을 선택하세요. ({selected.Count}/{partySize})";
+            : $"대원 목록에서 {partySize}명을 선택하세요. 다시 누르면 편성이 해제됩니다.";
     }
 
     private void ShowSector()
     {
         SectorData sector = CurrentSector;
-        sectorNameText.text = sector != null ? sector.displayName : "섹터 데이터 없음";
+        string title = sector != null ? sector.displayName : "섹터 데이터 없음";
+        int split = title.IndexOf('—');
+        sectorNameText.text = split < 0 ? title : title.Substring(split + 1).Trim();
+        sectorPlaceholder.text = split < 0 ? "SECTOR" : title.Substring(0, split).Trim();
+        sectorIndexText.text = $"{(sector == null ? 0 : sectorIndex + 1):00} / {sectors.Length:00}";
+        threatText.text = sector == null ? "-" : $"{sector.threatLevel} / {threatPips.Length}";
         Sprite preview = sector != null ? sector.preview : null;
         sectorImage.sprite = preview;
         sectorImage.enabled = preview != null;
-        sectorPlaceholder.enabled = preview == null;
+        sectorNameText.rectTransform.SetSizeWithCurrentAnchors(RectTransform.Axis.Horizontal, preview == null ? 608 : 376);
         for (int i = 0; i < threatPips.Length; i++)
             threatPips[i].color = sector != null && i < sector.threatLevel ? accent : pipOff;
         areaText.text = sector != null ? sector.area : "-";

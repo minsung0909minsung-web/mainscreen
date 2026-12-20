@@ -5,18 +5,21 @@ using UnityEngine.InputSystem;
 using UnityEngine.SceneManagement;
 using UnityEngine.UI;
 
-// 메인 화면과 하위 화면(게임 시작/불러오기/캐릭터 관리/나가기 확인)을 전환한다.
+// 메인 화면과 하위 화면(게임 시작/불러오기/캐릭터 관리/도감/나가기 확인)을 전환한다.
 // 설정 창은 SettingsMenu가 직접 열고 닫는다(SettingsMenu.openButton = settingsButton).
 public class MainMenuScreen : MonoBehaviour
 {
-    public enum MenuPage { Main, StartGame, LoadGame, QuitConfirm, Characters }
+    public enum MenuPage { Main, StartGame, LoadGame, QuitConfirm, Characters, Codex, Map }
 
     [Header("Main screen")]
     public GameObject mainScreen; // SketchLayout
     public Button startButton, loadButton, settingsButton, quitButton;
+    [Tooltip("철문 옆 조작판")]
+    public Button doorButton;
+    public bool doorOpensExit;
     [Tooltip("캐릭터 관리 창(SUBJECT ARCHIVE)을 여는 버튼. 예전 '추가 메뉴' 자리.")]
     public Button charactersButton;
-    [Tooltip("도감 버튼(예전 '캐릭터' 버튼 자리). 도감 화면이 아직 없어서 누르면 잠깐 '준비 중'으로 바뀐다.")]
+    [Tooltip("도감 버튼(예전 '캐릭터' 버튼 자리). codex가 비어 있으면 누를 때 잠깐 '준비 중'으로 바뀐다.")]
     public Button codexButton;
     [Tooltip("더 이상 쓰지 않음(예전 '추가 메뉴' 글자).")]
     public Text additionalMenuText;
@@ -36,6 +39,14 @@ public class MainMenuScreen : MonoBehaviour
 
     [Header("Character archive")]
     public CharacterArchiveScreen archive;
+
+    [Header("Floor map")]
+    [Tooltip("출격 후 보이는 층 배치도(FloorMapInstaller가 만듦). 비어 있으면 예전처럼 gameplayScene을 불러온다.")]
+    public FloorMapScreen floorMap;
+
+    [Header("Item codex")]
+    [Tooltip("도감 창. 메인 화면 위에 겹쳐서 열린다(ItemCodexInstaller가 만듦).")]
+    public ItemCodexScreen codex;
 
     [Header("Quit confirm")]
     public GameObject quitScreen;
@@ -62,11 +73,17 @@ public class MainMenuScreen : MonoBehaviour
             enabled = false;
             return;
         }
-        startButton.onClick.AddListener(() => Show(MenuPage.StartGame, startButton));
+        startButton.onClick.AddListener(EnterStart);
+        // 버튼 '딸깍' 소리는 UiSounds가 모든 버튼에 붙인다. 철문은 문 소리를 따로 내므로 뺀다.
+        if (!startButton.GetComponent<NoUiSound>()) startButton.gameObject.AddComponent<NoUiSound>();
+        if (doorButton != null && doorButton != startButton) doorButton.onClick.AddListener(() => Show(doorOpensExit ? MenuPage.QuitConfirm : MenuPage.StartGame, doorButton));
         if (loadButton != null) loadButton.onClick.AddListener(() => Show(MenuPage.LoadGame, loadButton));
         if (charactersButton != null && archive != null) charactersButton.onClick.AddListener(() => Show(MenuPage.Characters, charactersButton));
         if (archive != null) archive.BackRequested += Back;
-        if (codexButton != null) codexButton.onClick.AddListener(() => StartCoroutine(FlashLabel(codexButton, "준비 중")));
+        if (codexButton != null && codex != null) codexButton.onClick.AddListener(() => Show(MenuPage.Codex, codexButton));
+        else if (codexButton != null) codexButton.onClick.AddListener(() => StartCoroutine(FlashLabel(codexButton, "준비 중")));
+        if (codex != null) codex.BackRequested += Back;
+        if (floorMap != null) floorMap.BackRequested += Back;
         quitButton.onClick.AddListener(() => Show(MenuPage.QuitConfirm, quitButton));
 
         newGameButton.onClick.AddListener(StartNewGame);
@@ -90,6 +107,8 @@ public class MainMenuScreen : MonoBehaviour
         if (Keyboard.current != null && Keyboard.current.escapeKey.wasPressedThisFrame)
         {
             if (Current == MenuPage.Characters && archive != null && archive.HandleBack()) return; // 상세창이 열려 있으면 그것만 닫는다
+            if (Current == MenuPage.Codex && codex != null) { codex.RequestClose(); return; } // 닫히는 애니메이션 뒤 메인으로
+            if (Current == MenuPage.Map && floorMap != null) { floorMap.HandleEscape(); return; } // 배치도: 가운데 일시 정지 창
             Back();
         }
     }
@@ -110,13 +129,17 @@ public class MainMenuScreen : MonoBehaviour
         if (settings != null && settings.IsOpen) settings.Close();
         if (screen != MenuPage.Main && from != null) returnFocus = from;
         Current = screen;
-        // 나가기 확인은 메인 화면 위에 겹쳐 보이고, 나머지는 메인 화면을 대체한다.
-        mainScreen.SetActive(screen == MenuPage.Main || screen == MenuPage.QuitConfirm);
+        // 나가기 확인과 도감은 메인 화면 위에 겹쳐 보이고, 나머지는 메인 화면을 대체한다.
+        mainScreen.SetActive(screen == MenuPage.Main || screen == MenuPage.QuitConfirm || screen == MenuPage.Codex);
         startScreen.SetActive(screen == MenuPage.StartGame);
         loadScreen.SetActive(screen == MenuPage.LoadGame);
         quitScreen.SetActive(screen == MenuPage.QuitConfirm);
         if (archive != null) archive.gameObject.SetActive(screen == MenuPage.Characters);
         if (screen == MenuPage.Characters && archive != null) archive.Open();
+        if (codex != null) codex.gameObject.SetActive(screen == MenuPage.Codex);
+        if (screen == MenuPage.Codex && codex != null) codex.Open();
+        if (floorMap != null) floorMap.gameObject.SetActive(screen == MenuPage.Map);
+        if (screen == MenuPage.Map && floorMap != null) floorMap.Begin();
 
         if (screen == MenuPage.StartGame)
         {
@@ -131,10 +154,30 @@ public class MainMenuScreen : MonoBehaviour
             MenuPage.LoadGame => loadSlotButtons.Length > 0 ? loadSlotButtons[0] : loadBackButton,
             MenuPage.QuitConfirm => quitCancelButton,
             MenuPage.Characters => archive != null ? archive.DefaultFocus : null,
+            MenuPage.Codex => codex != null ? codex.DefaultFocus : null,
+            MenuPage.Map => floorMap != null ? floorMap.DefaultFocus as Button : null,
             _ => returnFocus,
         };
         if (EventSystem.current != null) EventSystem.current.SetSelectedGameObject(focus != null ? focus.gameObject : null);
         if (screen == MenuPage.Main) returnFocus = null;
+    }
+
+    // 게임 시작(철문): 문이 열린 채로 걸쇠·삐걱임 소리 → 걸어 들어가는 발소리 → 화면이 검게 바뀌며 대원 편성으로
+    public void EnterStart()
+    {
+        if (ScreenFade.IsRunning || Current != MenuPage.Main) return;
+        var door = startButton != null ? startButton.GetComponent<DoorHoverOpen>() : null;
+        if (door == null) { Show(MenuPage.StartGame, startButton); return; }
+        door.forceOpen = true;
+        MenuSfx.DoorOpen();
+        StartCoroutine(Footsteps());
+        ScreenFade.Play(() => Show(MenuPage.StartGame, startButton), 1.3f, .5f, .6f);
+    }
+
+    private System.Collections.IEnumerator Footsteps()
+    {
+        yield return new WaitForSecondsRealtime(.6f);
+        for (int i = 0; i < 4; i++) { MenuSfx.Step(); yield return new WaitForSecondsRealtime(.36f); }
     }
 
     public void ShowMain() => Show(MenuPage.Main, null);
@@ -145,6 +188,11 @@ public class MainMenuScreen : MonoBehaviour
         if (loadingScene) return;
         if (characterSelect != null && !characterSelect.TryConfirm()) return; // 편성 결과를 RunSetup에 저장
         onStartGame.Invoke();
+        if (floorMap != null) // 1층 배치도부터. 시작 화면처럼 철문이 닫혔다 열리는 사이에 바뀐다.
+        {
+            if (!SceneDoorTransition.Play(() => Show(MenuPage.Map, newGameButton))) Show(MenuPage.Map, newGameButton);
+            return;
+        }
         if (!string.IsNullOrWhiteSpace(gameplayScene))
         {
             if (Application.CanStreamedLevelBeLoaded(gameplayScene))

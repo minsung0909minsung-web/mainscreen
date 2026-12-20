@@ -54,6 +54,9 @@ public static class MainMenuScreensBuilder
 
         // 캐릭터 관리 창 (SUBJECT ARCHIVE)
         CharacterArchiveInstaller.Build(root, menu);
+        // 도감 창 (파란 CRT 스타일)
+        ItemCodexInstaller.Build(root, menu);
+        FloorMapInstaller.Build(root, menu);
 
         // 나가기 확인 (메인 화면 위에 겹쳐서 표시)
         var dialog = new[] { new Vector2(620, 330), new Vector2(1300, 305), new Vector2(1290, 760), new Vector2(632, 785) };
