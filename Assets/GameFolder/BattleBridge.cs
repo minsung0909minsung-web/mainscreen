@@ -108,18 +108,19 @@ public static class BattleBridge
         foreach (var item in RunInventory.Items) if (item != null && !string.IsNullOrEmpty(item.id)) have.Add(item.id);
         bool Has(string id) => have.Contains(id);
 
-        float attack = (Has("bitter_root") ? .4f : 0) + (Has("toy_sword") ? .07f : 0) + (Has("yonko_penguin") ? .5f : 0);
+        float attack = (Has("bitter_root") ? .4f : 0) + (Has("toy_sword") ? .07f : 0) + (Has("yonko_penguin") ? .5f : 0) + (Has("sorcerer_penguin") ? .3f : 0);
         // 설명용: 어떤 아이템이 얼마나 더해졌는지
         void Part(List<string> list, string id, string name, float pct) { if (Has(id)) list.Add($"{name} {(pct >= 0 ? "+" : "")}{Mathf.RoundToInt(pct * 100)}%"); }
         Part(l.itemAttackParts, "bitter_root", "쓴 뿌리", .4f);
         Part(l.itemAttackParts, "toy_sword", "장난감 칼", .07f);
         Part(l.itemAttackParts, "yonko_penguin", "사황펭귄", .5f);
+        Part(l.itemAttackParts, "sorcerer_penguin", "고죠펭귄", .3f);
         Part(l.itemGuardParts, "blood_sword", "마검", .2f);
         Part(l.itemGuardParts, "penguin_doll", "펭귄인형", .05f);
         Part(l.itemGuardParts, "red_blanket", "빨간 담요", .15f);
         Part(l.itemGuardParts, "emperor_penguin", "황제펭귄", .4f);
         l.itemAttackBonus = attack;
-        float hp = (Has("bitter_root") ? -.2f : 0) + (Has("dragon_breath") ? .1f : 0);
+        float hp = (Has("bitter_root") ? -.2f : 0) + (Has("dragon_breath") ? .1f : 0) + (Has("sorcerer_penguin") ? .3f : 0);
         float guard = Mathf.Min(.8f, (Has("blood_sword") ? .2f : 0) + (Has("penguin_doll") ? .05f : 0) + (Has("red_blanket") ? .15f : 0) + (Has("emperor_penguin") ? .4f : 0));
         l.itemGuard = guard;
         l.lifeStealPct = Has("blood_sword") ? .3f : 0;
@@ -140,6 +141,7 @@ public static class BattleBridge
         l.emperorPenguin = Has("emperor_penguin");
         l.stimulant = Has("stimulant");
         l.ampoule = Has("ampoule");
+        l.hollowPurple = Has("sorcerer_penguin");
 
         var members = RunParty.Members;
         for (int i = 0; i < members.Count && i < 3; i++)

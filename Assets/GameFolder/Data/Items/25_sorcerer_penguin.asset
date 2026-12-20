@@ -19,7 +19,10 @@ MonoBehaviour:
   cooldownIcon: {fileID: 0}
   tags: []
   flavor: "\uD5C8\uC2DD \u300C\u7D2B\u300D \uBB34\uB77C\uC0AC\uD0A4"
-  effect: "\uC2A4\uD0AC \uD6A8\uACFC \uCD94\uCC9C\uBC1B\uB294 \uC911 (\uBBF8\uC815)"
+  effect: "\uACF5\uACA9 \uBC0F \uCCB4\uB825 30% \uC99D\uAC00. \uC801\uAD70\uC740
+    \uCCB4\uB825\uC774 30%(\uBCF4\uC2A4\uB294 20%) \uB0A8\uC558\uC744 \uB54C\uBD80\uD130
+    \uD5C8\uC2DD \uC2A4\uD0DD\uC774 \uC313\uC778\uB2E4(\uD134\uB9C8\uB2E4 1~5 \uBB34\uC791\uC704
+    \uC911\uCCA9). \uD5C8\uC2DD \uC2A4\uD0DD\uC774 20\uC744 \uB118\uC73C\uBA74 \uCC98\uD615."
   recipe:
   - {fileID: 11400000, guid: ceb8c14eb49b7e044947f9430dc41bcc, type: 2}
   - {fileID: 11400000, guid: 3dc6385ccba9c5646bd2b08fab7ea8fc, type: 2}

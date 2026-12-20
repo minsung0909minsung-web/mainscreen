@@ -174,6 +174,8 @@ namespace BattleSystem
                 else if (unit.Dragon.ScaleTurns > 0) stateLabel.text = $"역린 {unit.Dragon.AccumulatedDamage}/100 · {unit.Dragon.ScaleTurns}턴";
                 else if (unit.Dragon.AccumulatedDamage > 0) stateLabel.text = $"역린 누적 {unit.Dragon.AccumulatedDamage}/100";
             }
+            int hollowStacks = unit.IsAlive && BattleLoadout.Current != null ? BattleLoadout.Current.HollowStacks(unit) : 0;
+            if (hollowStacks > 0) stateLabel.text = (stateLabel.text.Length > 0 ? stateLabel.text + " · " : "") + $"허식 {hollowStacks}/{BattleLoadout.HollowExecute}";
             stateLabel.color = UiFactory.Red;
             if (statusIcons != null)
             {

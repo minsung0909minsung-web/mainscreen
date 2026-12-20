@@ -57,6 +57,8 @@ namespace BattleSystem
         public bool IsUltimate { get; }
         public bool IsPass { get; }
         public bool IsRecord => IsMove || IsUltimate || IsPass;
+        /// <summary>환원씨 각성 대원의 카드: 행동 횟수를 쓰지 않았다(취소해도 돌려주지 않는다)</summary>
+        public bool Free { get; internal set; }
         public CharacterUnit UltimateCaster { get; }
 
         public QueuedAction(CardInstance card, CharacterUnit target)

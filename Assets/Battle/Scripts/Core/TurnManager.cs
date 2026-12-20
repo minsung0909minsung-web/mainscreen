@@ -44,8 +44,12 @@ namespace BattleSystem
         public bool TryQueue(QueuedAction action)
         {
             int index = Array.IndexOf<QueuedAction>(slots, null);
-            if (action == null || index < 0 || !TrySpendAction())
+            if (action == null || index < 0) return false;
+            // 환원씨: 각성한 대원의 카드는 코스트(행동 횟수) 제한 없이
+            bool free = action.Card != null && BattleLoadout.Current != null && BattleLoadout.Current.IsAwakened(action.Card.Owner);
+            if (!free && !TrySpendAction())
                 return false;
+            action.Free = free;
 
             slots[index] = action;
             return true;
@@ -93,7 +97,7 @@ namespace BattleSystem
             int index = FindSlot(action);
             if (index < 0 || action.IsUltimate || action.IsPass) return false;
             slots[index] = null;
-            RefundAction();
+            if (!action.Free) RefundAction();
             return true;
         }
 

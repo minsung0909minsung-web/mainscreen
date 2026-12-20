@@ -1035,6 +1035,33 @@ public static class MainMenuVerification
             l.rebirthSeed = true;
             ex.Execute(enemies[0], nuke, allies[2], false);
             Require(allies[2].IsAlive && allies[2].CurrentHealth == allies[2].MaxHealth && l.log.Any(x => x.Contains("환원씨")), "환원씨: 처음 쓰러진 아군이 부활해야 합니다");
+            // 환원씨 각성: 그 대원의 카드는 행동 횟수를 쓰지 않는다(다른 대원은 그대로)
+            Require(l.IsAwakened(allies[2]) && l.AnyAwakened && !l.IsAwakened(allies[1]), "환원씨: 부활한 대원이 각성 상태여야 합니다");
+            var turns = new BattleSystem.TurnManager(3); turns.BeginPlayerTurn();
+            var freeCard = new BattleSystem.QueuedAction(new BattleSystem.CardInstance(allies[2], 1), enemies[0]);
+            Require(turns.TryQueue(freeCard) && turns.ActionsRemaining == 3 && freeCard.Free, "환원씨: 각성 대원 카드가 행동 횟수를 쓰면 안 됩니다");
+            var paidCard = new BattleSystem.QueuedAction(new BattleSystem.CardInstance(allies[1], 1), enemies[0]);
+            Require(turns.TryQueue(paidCard) && turns.ActionsRemaining == 2 && !paidCard.Free, "다른 대원 카드는 행동 횟수를 써야 합니다");
+            Require(turns.CancelRecordedAction(freeCard) && turns.ActionsRemaining == 2, "각성 카드를 취소해도 행동 횟수를 돌려주면 안 됩니다");
+            // 고죠펭귄 허식: 체력 30%(보스 20%) 이하 적에게 1~5 스택, 20 초과 시 처형
+            {
+                var hl = new BattleSystem.BattleLoadout { hollowPurple = true, roll = () => .99f }; // 매번 5 스택
+                BattleSystem.BattleLoadout.Current = hl;
+                var weak = new BattleSystem.CharacterUnit(bs.mutantRat, false, 0, Mathf.FloorToInt(bs.mutantRat.maxHealth * .25f));
+                var healthy = new BattleSystem.CharacterUnit(bs.mutantRat, false, 1, bs.mutantRat.maxHealth);
+                var boss = new BattleSystem.CharacterUnit(bs.floor3Boss, false, 2, Mathf.FloorToInt(bs.floor3Boss.maxHealth * .25f));
+                var hx = new BattleSystem.EffectExecutor(allies, new List<BattleSystem.CharacterUnit> { weak, healthy, boss }, new BattleSystem.UltimateGauge(100, .5f), null);
+                hx.TickEndOfTurn(allies);
+                Require(hl.HollowStacks(weak) == 5 && hl.HollowStacks(healthy) == 0 && hl.HollowStacks(boss) == 0, "허식: 일반 30%·보스 20% 이하에서만 스택이 쌓여야 합니다");
+                for (int i = 0; i < 4; i++) hx.TickEndOfTurn(allies);
+                Require(hl.HollowStacks(weak) == 25 && !weak.IsAlive && healthy.IsAlive && boss.IsAlive, "허식: 20을 넘으면 처형되어야 합니다");
+                RunInventory.Clear(); RunInventory.Add(menu.codex.items.First(i => i.id == "sorcerer_penguin"));
+                var gl = BattleBridge.BuildLoadout();
+                Require(gl.hollowPurple && Mathf.Approximately(gl.itemAttackBonus, .3f) && Mathf.Approximately(gl.maxHpMul[0], Mathf.Max(.05f, (1 + RunParty.Members[0].hpBonus) * 1.3f)), "고죠펭귄: 공격·체력 30% 증가가 들어가지 않았습니다");
+                Require(!menu.codex.items.First(i => i.id == "sorcerer_penguin").effect.Contains("미정"), "고죠펭귄 설명이 아직 미정입니다");
+                RunInventory.Clear();
+                BattleSystem.BattleLoadout.Current = l;
+            }
             var crit = new BattleSystem.BattleLoadout { critChance = 1f, roll = () => 0f };
             BattleSystem.BattleLoadout.Current = crit; e1 = enemies[1].CurrentHealth;
             ex.Execute(allies[1], hit, enemies[1], true);

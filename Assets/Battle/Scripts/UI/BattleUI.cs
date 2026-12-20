@@ -914,7 +914,8 @@ namespace BattleSystem
         public bool BeginCardDrag(CardView source, Vector2 screenPoint)
         {
             if (source == null || source.Mode != CardViewMode.Hand || source.Card == null
-                || !manager.CanInteract || manager.Turns.ActionsRemaining <= 0
+                || !manager.CanInteract
+                || (manager.Turns.ActionsRemaining <= 0 && !(BattleLoadout.Current != null && BattleLoadout.Current.IsAwakened(source.Card.Owner)))
                 || infoPanel.activeSelf || mergeBusy)
                 return false;
 

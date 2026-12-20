@@ -39,6 +39,9 @@ namespace BattleSystem
         public float kamusariChance;    // 사황펭귄
         public float repeatChance;      // 적응성 회로
         public bool suppression, purifier, rebirthSeed, lifeTransfer, emperorPenguin, stimulant, ampoule;
+        public bool hollowPurple;       // 고죠펭귄: 허식 「紫」
+        public const int HollowExecute = 20;           // 허식 스택이 이보다 많으면 처형
+        public const float HollowThreshold = .3f, HollowBossThreshold = .2f; // 남은 체력 비율
 
         // ---------- 설명용(중첩 과정 보여 주기) ----------
         public float[] memberAttackBonus = new float[3];   // 약물방·도박장 공격 보정
@@ -63,6 +66,27 @@ namespace BattleSystem
         private float stimulantBonus, ampouleAttack, ampouleHp;
         private readonly Dictionary<CharacterUnit, int> awakened = new Dictionary<CharacterUnit, int>();
         private readonly HashSet<CharacterUnit> halfDamage = new HashSet<CharacterUnit>();
+        private readonly Dictionary<CharacterUnit, int> hollow = new Dictionary<CharacterUnit, int>();
+
+        // 환원씨 각성 중인 대원(코스트 제한 없음)
+        public bool IsAwakened(CharacterUnit unit) => unit != null && unit.IsAlive && awakened.TryGetValue(unit, out int left) && left > 0;
+        public bool AnyAwakened { get { foreach (var kv in awakened) if (kv.Value > 0 && kv.Key.IsAlive) return true; return false; } }
+
+        // 고죠펭귄 허식 스택
+        public int HollowStacks(CharacterUnit unit) => unit != null && hollow.TryGetValue(unit, out int n) ? n : 0;
+        /// <summary>남은 체력이 일반 30%·보스 20% 이하인 적에게 1~5 스택. 20을 넘으면 true(처형)</summary>
+        internal bool AddHollow(CharacterUnit enemy, out int added)
+        {
+            added = 0;
+            if (!hollowPurple || enemy == null || !enemy.IsAlive || enemy.IsAlly) return false;
+            float limit = enemy.IsBoss ? HollowBossThreshold : HollowThreshold;
+            if (enemy.CurrentHealth > enemy.MaxHealth * limit) return false;
+            added = Mathf.Clamp(1 + (int)(Roll() * 5), 1, 5);
+            int total = HollowStacks(enemy) + added;
+            hollow[enemy] = total;
+            Note($"허식: {enemy.DisplayName} +{added} ({total})");
+            return total > HollowExecute;
+        }
 
         public int StimulantIndex => stimulantIndex;
         public float StimulantBonus => stimulantBonus;
@@ -79,7 +103,7 @@ namespace BattleSystem
         {
             turn = 0; suppressionReadyTurn = 0;
             repeatedThisTurn = purifierUsed = seedUsed = emperorUsed = lastStandUsed = transferUsed = false;
-            awakened.Clear(); halfDamage.Clear(); log.Clear();
+            awakened.Clear(); halfDamage.Clear(); hollow.Clear(); log.Clear();
             ampouleAttack = ampouleHp = 0;
             if (ampoule)
             {
@@ -217,6 +241,7 @@ namespace BattleSystem
                 if (shockwavePct > 0) lines.Add($"충격파: 다른 적에게 {shockwavePct * 100:0}%");
                 if (repeatChance > 0) lines.Add($"{repeatChance * 100:0}% 확률 한 번 더 발동(턴당 1회)");
                 if (suppression) lines.Add("제압복: 맞은 적 1턴 기절(5턴마다)");
+                if (hollowPurple) lines.Add($"허식: 체력 30%(보스 20%) 이하 적에게 턴마다 1~5 스택, {HollowExecute} 초과 시 처형");
             }
             if (heals && healBonusPct > 0) lines.Add($"치유 +{healBonusPct * 100:0}%");
             if (lines.Count == 0) return "";

@@ -465,7 +465,7 @@ namespace BattleSystem
 
         private bool CanQueueCard()
         {
-            return CanInteract && Turns.ActionsRemaining > 0 && Turns.HasFreeSlot;
+            return CanInteract && (Turns.ActionsRemaining > 0 || (BattleLoadout.Current != null && BattleLoadout.Current.AnyAwakened)) && Turns.HasFreeSlot;
         }
 
         private bool QueueCard(CardInstance card, CharacterUnit target)

@@ -66,7 +66,7 @@ public static partial class ItemCodexInstaller
         E("red_orb", "빨간구슬", ItemRarity.Rare, "red_orb", "아카!", "아군 공격 데미지의 10%만큼 충격파"),
         E("blue_orb", "파란구슬", ItemRarity.Epic, "blue_orb", "아오!", "스테이지 클리어 시 10% 확률로 아이템 하나 획득"),
         E("sorcerer_penguin", "고☆죠☆펭☆귄", ItemRarity.Legendary, "sorcerer_penguin", "허식 「紫」 무라사키",
-            "스킬 효과 추천받는 중 (미정)", new string[0], new[] { "penguin_doll", "black_blindfold", "red_orb", "blue_orb" }),
+            "공격 및 체력 30% 증가. 적군은 체력이 30%(보스는 20%) 남았을 때부터 허식 스택이 쌓인다(턴마다 1~5 무작위 중첩). 허식 스택이 20을 넘으면 처형.", new string[0], new[] { "penguin_doll", "black_blindfold", "red_orb", "blue_orb" }),
     };
 
     [MenuItem("Tools/Main Menu/Install Item Codex")]

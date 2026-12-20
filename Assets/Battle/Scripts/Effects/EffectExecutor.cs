@@ -271,7 +271,17 @@ namespace BattleSystem
                 unit.RemoveExpiredStatuses();
             }
             if (ReferenceEquals(team, allies) && BattleLoadout.Current != null)
+            {
                 BattleLoadout.Current.OnAllyTurnEnd(allies, Report);
+                // 고죠펭귄 허식: 턴마다 1~5 스택, 20을 넘으면 처형
+                foreach (var enemy in enemies)
+                    if (BattleLoadout.Current.AddHollow(enemy, out int added))
+                    {
+                        Report(enemy, FeedbackKind.Debuff, added);
+                        DealDamage(null, enemy, enemy.CurrentHealth + enemy.Shield, false, true, false);
+                    }
+                    else if (added > 0) Report(enemy, FeedbackKind.Debuff, added);
+            }
             if (ReferenceEquals(team, enemies))
                 foreach (var ally in allies)
                 {
