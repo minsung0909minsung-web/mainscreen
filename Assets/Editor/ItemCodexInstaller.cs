@@ -31,7 +31,7 @@ public static class ItemCodexInstaller
 
     private static readonly Entry[] Items =
     {
-        E("bitter_root", "쓴 뿌리", ItemRarity.Rare, null, "쓴 것이 몸에도 좋?다.", "아군 전체 최대 체력 20% 감소, 아군 전체 공격력 40% 증가"),
+        E("bitter_root", "쓴 뿌리", ItemRarity.Rare, "bitter_root", "쓴 것이 몸에도 좋?다.", "아군 전체 최대 체력 20% 감소, 아군 전체 공격력 40% 증가"),
         E("poison_flower", "독초꽃", ItemRarity.Rare, "poison_flower", "니 꽃에 독을 탔어.",
             "아군이 스킬을 사용하면 30% 확률로 추가타. 추가타에는 독 디버프가 적용되며, 중첩될수록 강해지고, 매 턴마다 체력 10% 비례 데미지를 입힌다."),
         E("rebirth_seed", "환원씨", ItemRarity.Legendary, "rebirth_seed", "아카샤의 영향을 오랫동안 받아온 씨앗.",
@@ -40,7 +40,7 @@ public static class ItemCodexInstaller
             "피해가 20% 줄고(아군) 30% 흡혈 기능이 생긴다."),
         E("life_transfer", "생명전이장치", ItemRarity.Legendary, "life_transfer", "등가교환? 정답이다, 연금술사!",
             "아군이 하나 남은 경우 해당 아군에게 불사 적용. 이후 사망 시 공격력이 가장 높은 아군을 최대 체력으로 부활. (단, 피해 배율 50%)"),
-        E("auto_pistol", "비상대응용 자동권총", ItemRarity.Common, null, "신식이다.", "공격 후 입힌 대미지의 2%만큼 추가 피해"),
+        E("auto_pistol", "비상대응용 자동권총", ItemRarity.Common, "auto_pistol", "신식이다.", "공격 후 입힌 대미지의 2%만큼 추가 피해"),
         E("suppression_suit", "제압복", ItemRarity.Rare, "suppression_suit", "찌리찌리 짜라짜라.", "처음 맞은 적군은 한 턴간 스킬 사용 불가 (쿨타임 5턴)"),
         E("purifier", "정화제", ItemRarity.Epic, "purifier", "성스럽지는 않은 인공 성수.", "처음 죽은 아군이 생기면 아군 전원 디버프 해제"),
         E("adaptive_circuit", "적응성 회로", ItemRarity.Epic, "adaptive_circuit", "???: 적응성 회로 가동!", "7% 확률로 마지막 공격을 1회 재사용 (턴당 1회)"),
@@ -291,6 +291,8 @@ public static class ItemCodexInstaller
         var body = content.gameObject.AddComponent<TextMeshProUGUI>();
         body.font = BlueCrtStyle.TmpFont; body.fontSize = 22; body.color = TextColor; body.lineSpacing = 18;
         body.alignment = TextAlignmentOptions.TopLeft; body.textWrappingMode = TextWrappingModes.Normal; body.richText = true; body.raycastTarget = false;
+        // 픽셀 글꼴의 아랫부분(받침·밑줄)과 마지막 줄이 가림막(RectMask2D)에 잘리지 않게 위아래·오른쪽에 여유를 둔다
+        body.margin = new Vector4(0, 4, 6, 18);
         content.gameObject.AddComponent<ContentSizeFitter>().verticalFit = ContentSizeFitter.FitMode.PreferredSize;
         codex.bodyText = body;
         var bar = Scrollbar(detail, "BodyScrollbar", DetailW - 30, bodyY, bodyH);

@@ -15,7 +15,7 @@ MonoBehaviour:
   id: auto_pistol
   displayName: "\uBE44\uC0C1\uB300\uC751\uC6A9 \uC790\uB3D9\uAD8C\uCD1D"
   rarity: 0
-  icon: {fileID: 0}
+  icon: {fileID: 21300000, guid: c42e970bfcecc7c4bb53f65c617af163, type: 3}
   cooldownIcon: {fileID: 0}
   tags:
   - "\uD328\uC2DC\uBE0C"

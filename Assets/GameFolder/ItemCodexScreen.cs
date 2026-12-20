@@ -78,13 +78,10 @@ public class ItemCodexScreen : MonoBehaviour
             slot.gameObject.SetActive(true);
             slot.index = slots.Count; slot.item = items[i];
             slot.Chosen += s => { Select(s); EnsureVisible(s); };
-            ShowIcon(slot.icon, slot.missing, items[i].icon, slotIconBox);
-            var c = ItemData.RarityColor(items[i].rarity); c.a = .75f;
-            slot.frame.color = c;
             slot.selectedMark.SetActive(false);
             slots.Add(slot);
         }
-        if (countText != null) countText.text = $"아이템 {slots.Count}종";
+        RefreshLocks();
         if (closeButton != null) closeButton.onClick.AddListener(RequestClose);
         if (footerCloseButton != null) footerCloseButton.onClick.AddListener(RequestClose);
         if (sortDefaultButton != null) sortDefaultButton.onClick.AddListener(() => SetSort(false));
@@ -114,9 +111,29 @@ public class ItemCodexScreen : MonoBehaviour
         if (sortRarityLabel != null) sortRarityLabel.color = sortByRarity ? on : off;
     }
 
+    // 잠금 상태를 칸에 반영: 발견한 아이템은 그림 + 등급색 테두리, 못 찾은 아이템은 어두운 실루엣 + '?' + 회색 테두리
+    public void RefreshLocks()
+    {
+        int found = 0;
+        foreach (var slot in slots)
+        {
+            bool open = ItemUnlocks.IsUnlocked(slot.item);
+            if (open) found++;
+            ShowIcon(slot.icon, slot.missing, slot.item.icon, slotIconBox, !open);
+            var c = open ? ItemData.RarityColor(slot.item.rarity) : LockedColor; c.a = open ? .75f : .5f;
+            slot.frame.color = c;
+        }
+        if (countText != null) countText.text = $"발견 {found} / {slots.Count}";
+        if (selected != null) Select(selected);
+    }
+
+    private static readonly Color LockedColor = new Color(.45f, .5f, .62f);
+    public bool IsSlotLocked(int index) { Init(); return !ItemUnlocks.IsUnlocked(slots[index].item); }
+
     public void Open()
     {
         Init();
+        RefreshLocks();
         closing = false;
         if (selected == null && slots.Count > 0) Select(slots[0]);
         Canvas.ForceUpdateCanvases();
@@ -141,6 +158,18 @@ public class ItemCodexScreen : MonoBehaviour
         selected = slot;
         slot.selectedMark.SetActive(true);
         var item = slot.item;
+        if (!ItemUnlocks.IsUnlocked(item))
+        {
+            ShowIcon(detailIcon, detailMissing, item.icon, detailIconBox, true);
+            detailFrame.color = LockedColor;
+            nameText.text = "???";
+            rarityText.text = "미발견";
+            rarityText.color = LockedColor;
+            bodyText.text = "<color=#" + ColorUtility.ToHtmlStringRGB(new Color(.68f, .76f, 1f)) + ">아직 발견하지 못한 아이템이다.\n출격해서 찾으면 이곳에 기록된다.</color>";
+            FitBody();
+            bodyScroll.verticalNormalizedPosition = 1f;
+            return;
+        }
         var color = ItemData.RarityColor(item.rarity);
         ShowIcon(detailIcon, detailMissing, item.icon, detailIconBox);
         detailFrame.color = color;
@@ -150,8 +179,26 @@ public class ItemCodexScreen : MonoBehaviour
         rarityText.text = tags.ToString();
         rarityText.color = color;
         bodyText.text = BuildBody(item, color);
-        Canvas.ForceUpdateCanvases();
+        FitBody();
         bodyScroll.verticalNormalizedPosition = 1f;
+    }
+
+    // 설명 글 높이를 지금 글에 맞춘다(바로 다시 계산하지 않으면 이전 아이템 높이로 남아 마지막 줄이 잘린다)
+    private void FitBody()
+    {
+        bodyText.ForceMeshUpdate();
+        LayoutRebuilder.ForceRebuildLayoutImmediate(bodyText.rectTransform);
+        Canvas.ForceUpdateCanvases();
+    }
+
+    /// <summary>검증용: 설명 글이 글 상자 안에 다 들어가는지(아래로 잘리지 않는지)</summary>
+    public bool BodyFits
+    {
+        get
+        {
+            var rect = bodyText.rectTransform.rect;
+            return bodyText.preferredHeight <= rect.height + .5f && bodyText.textBounds.min.y >= rect.yMin - .5f;
+        }
     }
 
     private string BuildBody(ItemData item, Color accent)
@@ -165,11 +212,11 @@ public class ItemCodexScreen : MonoBehaviour
         {
             sb.Append("\n\n<color=").Append(hi).Append(">조합 재료</color>\n");
             for (int i = 0; i < item.recipe.Length; i++)
-                if (item.recipe[i] != null) sb.Append(i > 0 ? " + " : "").Append(Escape(item.recipe[i].displayName));
+                if (item.recipe[i] != null) sb.Append(i > 0 ? " + " : "").Append(ItemUnlocks.IsUnlocked(item.recipe[i]) ? Escape(item.recipe[i].displayName) : "???");
         }
         var results = new List<string>();
         foreach (var other in items)
-            if (other != null && other.recipe != null && Array.IndexOf(other.recipe, item) >= 0) results.Add(Escape(other.displayName));
+            if (other != null && other.recipe != null && Array.IndexOf(other.recipe, item) >= 0) results.Add(ItemUnlocks.IsUnlocked(other) ? Escape(other.displayName) : "???");
         if (results.Count > 0) sb.Append("\n\n<color=").Append(hi).Append(">조합하면</color>\n").Append(string.Join(", ", results));
         if (!string.IsNullOrEmpty(item.note)) sb.Append("\n\n<color=").Append(dim).Append(">※ ").Append(Escape(item.note)).Append("</color>");
         return sb.ToString();
@@ -178,11 +225,12 @@ public class ItemCodexScreen : MonoBehaviour
     private static string Escape(string s) => s.Replace("<", "<\u200B"); // 설명 안의 '<'가 태그로 읽히지 않게
 
     // 작은 픽셀 그림은 정수 배로 키워 선명하게, 큰 그림은 칸에 맞춘다.
-    private static void ShowIcon(Image image, TMP_Text missing, Sprite sprite, float box)
+    private static void ShowIcon(Image image, TMP_Text missing, Sprite sprite, float box, bool locked = false)
     {
         image.sprite = sprite;
         image.enabled = sprite != null;
-        missing.gameObject.SetActive(sprite == null);
+        image.color = locked ? new Color(.02f, .04f, .14f, .85f) : Color.white; // 잠김: 모양만 어렴풋한 실루엣
+        missing.gameObject.SetActive(sprite == null || locked);
         if (sprite == null) return;
         float w = sprite.rect.width, h = sprite.rect.height, side = Mathf.Max(w, h);
         float scale = side < 32 ? Mathf.Clamp(Mathf.Floor(box / side), 1, 10) : box / side;

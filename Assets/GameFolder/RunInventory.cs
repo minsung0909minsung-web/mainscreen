@@ -7,7 +7,8 @@ public static class RunInventory
     private static readonly List<ItemData> items = new List<ItemData>();
 
     public static IReadOnlyList<ItemData> Items => items;
-    public static void Add(ItemData item) { if (item != null) items.Add(item); }
+    // 얻는 순간 도감에도 등록된다(처음 발견한 아이템은 도감에서 잠금이 풀림)
+    public static void Add(ItemData item) { if (item == null) return; items.Add(item); ItemUnlocks.Unlock(item); }
     public static void Clear() => items.Clear();
     public static bool Has(ItemData item) => items.Contains(item);
     public static bool Remove(ItemData item) => items.Remove(item);

@@ -158,13 +158,13 @@ public static class FloorMapInstaller
         }
         map.itemCountLabel = Label(frame, "ItemCount", "", 84, 768, 50, 26, 20, new Color(.88f, .95f, .9f));
         map.itemCountLabel.alignment = TextAlignmentOptions.BottomRight;
-        var tip = Rect(frame, "ItemTip", 0, 0, 440, 176);
+        var tip = Rect(frame, "ItemTip", 0, 0, 520, 176);
         tip.pivot = new Vector2(.5f, 0);
         Panel(tip);
         foreach (var g in tip.GetComponentsInChildren<Graphic>()) g.raycastTarget = false; // 설명 창이 칸을 가려 깜빡이지 않게
-        map.itemTipTitle = Label(tip, "Title", "", 24, 14, 392, 42, 28, BlueCrtStyle.Text);
-        Box(tip, "Line", BlueCrtStyle.Line, 24, 58, 392, 2);
-        map.itemTipBody = Label(tip, "Body", "", 24, 66, 392, 98, 20, BlueCrtStyle.Dim);
+        map.itemTipTitle = Label(tip, "Title", "", 24, 14, 472, 42, 28, BlueCrtStyle.Text);
+        Box(tip, "Line", BlueCrtStyle.Line, 24, 58, 472, 2);
+        map.itemTipBody = Label(tip, "Body", "", 24, 66, 472, 98, 22, BlueCrtStyle.Dim);
         map.itemTipBody.textWrappingMode = TextWrappingModes.Normal; map.itemTipBody.alignment = TextAlignmentOptions.TopLeft;
         tip.gameObject.SetActive(false);
         map.itemTip = tip;

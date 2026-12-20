@@ -67,6 +67,7 @@ public static class MainMenuVerification
         steps = new List<Action>();
         steps.Add(() =>
         {
+            ItemUnlocks.UseMemoryStore(true); // 검증 중 아이템 발견 기록은 저장하지 않는다(플레이어 기록 보호)
             menu = UnityEngine.Object.FindFirstObjectByType<MainMenuScreen>();
             settings = UnityEngine.Object.FindFirstObjectByType<SettingsMenu>();
             Require(menu != null && settings != null && settings.openButton == menu.settingsButton, "Settings button not connected");
@@ -165,6 +166,7 @@ public static class MainMenuVerification
             var all = new System.Text.StringBuilder("나무상자를열었다책상서랍에서찾았다선반위는비어있다서류뿐이먼지만쌓여이미뒤져본곳입니다0123456789어둠에가려길을알수없습니다이어진먼저다녀오세요을지나이로들어갑니다빈상자열어본상자가비어있습니다상자를열었다아이템개()커먼레어에픽레전더리미탐색구역문너머는아직어둡습니다이미다녀온방입니다지금방에서바로가는문이없습니다방문하기전투는준비중이라통과했습니다정리한입구로돌아왔습니다열쇠를찾았습니다!계단층으로탈출잠겨있습니다이어딘가에서야합니다로문을열수위는마지막일시정지계속하기설정메인으로있음없음대원·");
             foreach (var layout in m.floors) foreach (var r in layout.rooms) all.Append(r.name);
             foreach (var layout in m.floors) foreach (var s in layout.spots) all.Append(s.name).Append(s.found).Append(s.empty);
+            all.Append("도감에새로기록되었다");
             all.Append("같은등급의아이템두개를골라넣으면한등급위만든다성공확률레어70%에픽30%레전더리10%실패하면다른합성나가기라벨이지워진앰풀줄지어있누구에게놓을까능력치하나가오르거나내린약물을놓았다공격력방어력최대체력+-낡은침상과식수배급기잠깐쉬어갈수것같다잃은회복쉬기잠시눈붙였다무전기에서잡음만흘러나온교대할대원없다단말기살아한명다른과내보낼대신부를물러나고합류했판돈테이블위카드두장엎어져모든올려주고빈사로만든어느쪽인지는모른다그냥번이되었다이대로전투에들어가면2턴동안아무것도못한벽의타이머10:00을가리키고이곳에서10분버티면대가없이무언가얻는다고한다버티는동안에는할없다시작중처음부터다시야포기하고보상배출기떨어졌하지만비어해킹당함SYSTEMCOMPROMISED외부제어권빼앗겼연결끊어집니다체력공격방어이미들른방입니다()·/→!?.,#$&@<>01ERROR");
             foreach (var c in RunSetup.Party) all.Append(c.displayName);
             Require(m.popupBody.font.HasCharacters(all.ToString(), out var missing, false, true), "Floor map font missing: " + (missing != null ? string.Join(" ", System.Array.ConvertAll(missing, u => char.ConvertFromUtf32((int)u))) : "?"));
@@ -372,7 +374,18 @@ public static class MainMenuVerification
         });
         // 미리보기 카메라로 바꾸는 순간 마우스가 칸에서 벗어난 것으로 처리되므로 찍기 직전에 다시 띄운다
         steps.Add(() => PreparePreview(1920, 1080));
-        steps.Add(() => { menu.floorMap.ShowItemTip(0); SavePreview("Logs/FloorMap-ItemTip.png"); });
+        // 설명이 가장 긴 아이템으로 설명 창을 띄워 글자가 창 밖으로 넘치지 않는지 본다
+        steps.Add(() =>
+        {
+            var m = menu.floorMap;
+            keepItems = new List<ItemData>(RunInventory.Items);
+            var longest = m.itemPool.OrderByDescending(x => (x.effect ?? "").Length).First();
+            RunInventory.Clear(); RunInventory.Add(longest); m.RefreshItems();
+            m.ShowItemTip(0);
+            Require(m.ItemTipFits, "The item tooltip must fit its text: " + longest.displayName);
+            SavePreview("Logs/FloorMap-ItemTip.png");
+            RunInventory.Clear(); foreach (var i in keepItems) RunInventory.Add(i); m.RefreshItems();
+        });
         steps.Add(() => InputSystem.QueueStateEvent(mouse, new MouseState { position = new Vector2(5, 5) }));
         steps.Add(() => InputSystem.QueueStateEvent(mouse, new MouseState { position = new Vector2(5, 5) }));
         steps.Add(() => Require(!menu.floorMap.ItemTipVisible, "Leaving the slot must hide the description"));
@@ -457,7 +470,13 @@ public static class MainMenuVerification
         });
         Click(() => menu.archive.BackButton);
         steps.Add(() => ExpectPage(MainMenuScreen.MenuPage.Main));
-        // 도감: 메인 화면 위에 열리고, 아이템을 누르면 오른쪽 설명이 바뀌며, 격자는 스크롤된다
+        // 도감: 처음엔 모두 잠김, 얻은 아이템만 열린다. 여기서는 4번째 하나만 잠가 두고 확인한다.
+        steps.Add(() =>
+        {
+            ItemUnlocks.ResetAll(menu.codex.items);
+            Require(!ItemUnlocks.IsUnlocked(menu.codex.items[0]), "Items must start locked");
+            for (int i = 0; i < menu.codex.items.Length; i++) if (i != 3) ItemUnlocks.Unlock(menu.codex.items[i]);
+        });
         Click(() => menu.codexButton);
         steps.Add(() => { if (menu.codex.IsAnimating) stepIndex--; }); // 열리는 애니메이션이 끝날 때까지
         steps.Add(() =>
@@ -465,12 +484,16 @@ public static class MainMenuVerification
             ExpectPage(MainMenuScreen.MenuPage.Codex);
             var c = menu.codex;
             Require(c.items.Length >= 25 && c.SlotCount == c.items.Length, "Codex must list every item");
+            Require(c.IsSlotLocked(3) && !c.IsSlotLocked(0) && c.countText.text == $"발견 {c.items.Length - 1} / {c.items.Length}", "Codex must show locked items and the found count");
+            Require(c.items.All(x => x.icon != null), "Every item needs a picture");
             Require(c.Selected == c.items[0] && c.nameText.text == c.items[0].displayName, "First item must be shown on open");
+            c.Select(3);
+            Require(c.nameText.text == "???" && !c.bodyText.text.Contains(c.items[3].effect), "A locked item must hide its name and effect");
             Require(TopHit(Center(menu.startButton)) != menu.startButton.gameObject, "Main buttons must be blocked behind the codex");
             Require(c.IsSlotVisible(0) && !c.IsSlotVisible(c.SlotCount - 1), "Codex grid should need scrolling");
             var all = new System.Text.StringBuilder();
             foreach (var item in c.items) all.Append(item.displayName).Append(item.flavor).Append(item.effect).Append(item.note).Append(string.Join("", item.tags));
-            Require(c.bodyText.font.HasCharacters(all.ToString() + "조합재료하면아이템종", out var missing, false, true), "Codex font missing: " + (missing != null ? string.Join(" ", System.Array.ConvertAll(missing, u => char.ConvertFromUtf32((int)u))) : "?"));
+            Require(c.bodyText.font.HasCharacters(all.ToString() + "조합재료하면아이템종???미발견아직발견하지못한이다출격해서찾으면이곳에기록된다/", out var missing, false, true), "Codex font missing: " + (missing != null ? string.Join(" ", System.Array.ConvertAll(missing, u => char.ConvertFromUtf32((int)u))) : "?"));
         });
         Screenshot("Logs/MainMenu-Codex.png", 1920, 1080);
         Click(() => menu.codex.SlotButton(6));
@@ -478,6 +501,12 @@ public static class MainMenuVerification
         {
             var c = menu.codex;
             Require(c.Selected == c.items[6] && c.nameText.text == c.items[6].displayName, "Clicking an item must show its description");
+            for (int i = 0; i < c.SlotCount; i++) { c.Select(i); Require(c.BodyFits, "Codex description is cut off: " + c.items[i].displayName); }
+            c.Select(6);
+            // 얻으면 열린다
+            RunInventory.Add(c.items[3]); RunInventory.Remove(c.items[3]);
+            c.RefreshLocks();
+            Require(!c.IsSlotLocked(3) && c.countText.text == $"발견 {c.items.Length} / {c.items.Length}", "Getting an item must unlock it in the codex");
             c.Select(16); // 조합 아이템(황제펭귄)
             Require(c.bodyText.text.Contains("조합 재료"), "Combined item must list its recipe");
             c.gridScroll.verticalNormalizedPosition = 0f;
@@ -625,6 +654,7 @@ public static class MainMenuVerification
     private static void Finish(Exception error)
     {
         SessionState.SetBool(Active, false);
+        ItemUnlocks.UseMemoryStore(false);
         if (settings != null && settings.IsOpen) settings.Close();
         if (SessionState.GetBool("MainMenuVerification.HadPrefs", false)) PlayerPrefs.SetString(GameSettings.PreferenceKey, SessionState.GetString("MainMenuVerification.Prefs", ""));
         else PlayerPrefs.DeleteKey(GameSettings.PreferenceKey);

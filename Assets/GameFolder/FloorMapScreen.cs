@@ -609,11 +609,12 @@ public class FloorMapScreen : MonoBehaviour
         if (index < spotArt.Count && spotArt[index] != null) spotArt[index].SetArt(layout.artSize, spot.openedArt, spot.openedColors);
         PaintCrates();
         if (item == null) { Show(PopupMode.Info, room, point, spot.name, spot.empty, null, false, below); return; }
+        bool discovered = !ItemUnlocks.IsUnlocked(item);
         RunInventory.Add(item);
         RefreshItems();
         string color = ColorUtility.ToHtmlStringRGB(ItemData.RarityColor(item.rarity));
         Show(PopupMode.Info, room, point, spot.found,
-            $"<color=#{color}>{item.displayName}</color>  ({ItemData.RarityName(item.rarity)})\n{item.effect}", null, false, below);
+            $"<color=#{color}>{item.displayName}</color>  ({ItemData.RarityName(item.rarity)})\n{item.effect}" + (discovered ? "\n<color=#8cff9a>도감에 새로 기록되었다.</color>" : ""), null, false, below);
     }
 
     // ---------- 획득 아이템 칸 ----------
@@ -661,12 +662,21 @@ public class FloorMapScreen : MonoBehaviour
         itemTipTitle.text = $"<color=#{color}>{item.displayName}</color>";
         itemTipBody.text = $"{ItemData.RarityName(item.rarity)}\n{item.effect}";
         itemTip.gameObject.SetActive(true);
+        // 설명 길이에 맞춰 창 높이를 늘린다(긴 효과 글이 창 밖으로 넘치지 않게)
+        var bodyRect = itemTipBody.rectTransform;
+        itemTipBody.ForceMeshUpdate();
+        float bodyHeight = Mathf.Ceil(itemTipBody.GetPreferredValues(itemTipBody.text, bodyRect.sizeDelta.x, 0).y) + 4;
+        bodyRect.sizeDelta = new Vector2(bodyRect.sizeDelta.x, bodyHeight);
+        itemTip.sizeDelta = new Vector2(itemTip.sizeDelta.x, 66 + bodyHeight + 18);
         // 칸 바로 위(테두리 좌표), 테두리 밖으로 나가지 않게
         var slotRect = (RectTransform)slotIcons[slot].transform.parent;
         float x = slotRect.anchoredPosition.x + slotRect.sizeDelta.x / 2, half = itemTip.sizeDelta.x / 2;
         itemTip.anchoredPosition = new Vector2(Mathf.Clamp(x, half + 24, frameSize.x - half - 24), slotRect.anchoredPosition.y + 10);
         itemTip.SetAsLastSibling();
     }
+
+    /// <summary>검증용: 설명 글이 창 안에 다 들어가는지</summary>
+    public bool ItemTipFits => itemTip != null && itemTipBody.GetPreferredValues(itemTipBody.text, itemTipBody.rectTransform.sizeDelta.x, 0).y <= itemTipBody.rectTransform.sizeDelta.y + 1 && 66 + itemTipBody.rectTransform.sizeDelta.y <= itemTip.sizeDelta.y;
 
     public void HideItemTip(int slot)
     {
