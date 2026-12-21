@@ -1,0 +1,25 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4f1e09b31bb864a4b84624bd4142315c, type: 3}
+  m_Name: 13_penguin_doll
+  m_EditorClassIdentifier: Assembly-CSharp::ItemData
+  id: penguin_doll
+  displayName: "\uD3AD\uADC4\uC778\uD615"
+  rarity: 0
+  icon: {fileID: 21300000, guid: 2eff3af62d6ce684a8737bbbbec7eb8c, type: 3}
+  cooldownIcon: {fileID: 0}
+  tags:
+  - "\uD328\uC2DC\uBE0C"
+  flavor: "\uC9C8\uAE30\uB2E4."
+  effect: "\uBC1B\uB294 \uD53C\uD574 5% \uAC10\uC18C"
+  recipe: []
+  note: 

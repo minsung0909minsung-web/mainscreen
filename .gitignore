@@ -62,3 +62,7 @@ Desktop.ini
 *.jks
 .npmrc
 .upmconfig.toml
+
+# Unity crash recovery scenes
+/[Aa]ssets/_Recovery/
+/[Aa]ssets/_Recovery.meta

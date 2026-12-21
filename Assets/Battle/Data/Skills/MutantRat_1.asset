@@ -1,0 +1,60 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 9e3c0a4a9e3589240a8dfdd6b9581484, type: 3}
+  m_Name: MutantRat_1
+  m_EditorClassIdentifier: Assembly-CSharp::BattleSystem.SkillData
+  displayName: "\uBB3C\uC5B4\uB72F\uAE30"
+  cardSprite: {fileID: 21300000, guid: d85bc907794cc8140b1c6ff40f5754da, type: 3}
+  description: 
+  target: 0
+  bodyMotion:
+    frames:
+    - {fileID: 21300000, guid: eddf96b14f36ca8439432a94838f0141, type: 3}
+    - {fileID: 21300000, guid: 93350a6baa4f09741b4a4d9edacb47b2, type: 3}
+    - {fileID: 21300000, guid: 6d106f647d1b7cc4aac2b4c6bbc67707, type: 3}
+    - {fileID: 21300000, guid: 5acdcf6f12957c540aa2fcc3f0592c7c, type: 3}
+    - {fileID: 21300000, guid: 2138da6e0769c204a8dcbfd552586d33, type: 3}
+    - {fileID: 21300000, guid: 9a312bd04d309a14987e4b97ff73259b, type: 3}
+    - {fileID: 21300000, guid: e819e6be0932e554e85f89e2f4cdb7ec, type: 3}
+    - {fileID: 21300000, guid: 96d4c3fc5e3db5c46b718c0e7c736b72, type: 3}
+    - {fileID: 21300000, guid: ed84059b747d0644f8d2224b95d63d95, type: 3}
+    - {fileID: 21300000, guid: 2fdb0d18be09fe0408b1343021c052ea, type: 3}
+    secondsPerFrame: 0.08
+  castEffect:
+    frames: []
+    secondsPerFrame: 0.1
+  impactEffect:
+    frames: []
+    secondsPerFrame: 0.1
+  impactFraction: 0.6
+  exactImpactFrame: 7
+  effectStartFrame: 0
+  impactEffectHitFrame: 0
+  projectileLaunchFrame: 0
+  effectSize: 370
+  projectileSprite: {fileID: 0}
+  projectileSeconds: 0.35
+  projectileSize: 180
+  moveToTarget: 1
+  moveSeconds: 0.28
+  stopDistance: 145
+  teleportOnFrames: 0
+  teleportDepartureFrame: 14
+  teleportImpactFrame: 24
+  teleportReturnFrame: 28
+  effects:
+  - type: 0
+    target: 0
+    amount: 18
+    durationTurns: 1
+  sound: {fileID: 0}
+  soundVolume: 0.8

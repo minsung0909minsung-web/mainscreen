@@ -1,0 +1,81 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 9e3c0a4a9e3589240a8dfdd6b9581484, type: 3}
+  m_Name: ChaIseol_4
+  m_EditorClassIdentifier: Assembly-CSharp::BattleSystem.SkillData
+  displayName: "\uB2EC\uBE5B \uCC38\uACA9"
+  cardSprite: {fileID: 21300000, guid: fbdff895eeca3504994eb3683ec11c10, type: 3}
+  description: 
+  target: 1
+  bodyMotion:
+    frames:
+    - {fileID: 21300000, guid: e8c6176a88977554082665e37b41f27b, type: 3}
+    - {fileID: 21300000, guid: bba016663fdbaf94e9ae943ba7a34689, type: 3}
+    - {fileID: 21300000, guid: 681ca5abb554c7a428d9868786221b46, type: 3}
+    - {fileID: 21300000, guid: 149b35e465b2287499b6acdd0bb8cfeb, type: 3}
+    - {fileID: 21300000, guid: 3ec9e074cfbc4b84996539cce065abda, type: 3}
+    - {fileID: 21300000, guid: fc6bd6c8997e7d4438d14081c94eaf67, type: 3}
+    - {fileID: 21300000, guid: dbd986703e3fd1c48a431c682ec98e06, type: 3}
+    - {fileID: 21300000, guid: cb8accbdb910bb04987daa2bb6e8fb33, type: 3}
+    - {fileID: 21300000, guid: e5d48ebe40ef4f042b530a300564732c, type: 3}
+    - {fileID: 21300000, guid: 1d637f18b7fff704497d447b3b8ad90c, type: 3}
+    - {fileID: 21300000, guid: 8b8d3dcc0a094104bb340a3fa9e6ac23, type: 3}
+    - {fileID: 21300000, guid: 959538ef073203840a0d2ba513050de3, type: 3}
+    - {fileID: 21300000, guid: 5dc5a068d48f0b3449f35f7db5bcb1af, type: 3}
+    - {fileID: 21300000, guid: 19ff9453e18a4954a87b87e5018c0247, type: 3}
+    - {fileID: 21300000, guid: fd1170c66bd6d70458538c95d87b9cab, type: 3}
+    - {fileID: 21300000, guid: ec6773ddf45810f40805c3c8b35277d1, type: 3}
+    - {fileID: 21300000, guid: c4b45949029f8374b813e3b89702ee5a, type: 3}
+    - {fileID: 21300000, guid: 75594ed2479ad7745b411af808df5a03, type: 3}
+    - {fileID: 21300000, guid: c6435605112f3334a8e3db869d4f8c44, type: 3}
+    - {fileID: 21300000, guid: 0a3c9064cc07b634c86d545d0e16cda9, type: 3}
+    - {fileID: 21300000, guid: 957af41ca88aa154e8363f743143ef91, type: 3}
+    - {fileID: 21300000, guid: 341b21537df4e9f429b00dd3abb8b86a, type: 3}
+    - {fileID: 21300000, guid: cfd23a7d270e1364fa335369852b5486, type: 3}
+    - {fileID: 21300000, guid: b2320f609e42b6c48a284b7e2688f041, type: 3}
+    - {fileID: 21300000, guid: 1dd74823eb320a94f8bab8adc0478122, type: 3}
+    - {fileID: 21300000, guid: c1fc37b4835f2c8469d499fa3d1db31e, type: 3}
+    - {fileID: 21300000, guid: 5ed2428e141cc89489c100246b3a64dc, type: 3}
+    - {fileID: 21300000, guid: 6378f28d3add79747bac10701533a7da, type: 3}
+    - {fileID: 21300000, guid: d465348f50ff2104ead8cc23ba84ae22, type: 3}
+    - {fileID: 21300000, guid: 300fa6121f97d6f4394bae1bb67c9604, type: 3}
+    - {fileID: 21300000, guid: c61eab234dc9bef4daf7f8f867109b2f, type: 3}
+    secondsPerFrame: 0.075
+  castEffect:
+    frames: []
+    secondsPerFrame: 0.1
+  impactEffect:
+    frames: []
+    secondsPerFrame: 0.1
+  impactFraction: 0.6
+  exactImpactFrame: 0
+  effectStartFrame: 0
+  impactEffectHitFrame: 0
+  projectileLaunchFrame: 0
+  effectSize: 370
+  projectileSprite: {fileID: 0}
+  projectileSeconds: 0.35
+  projectileSize: 180
+  moveToTarget: 0
+  moveSeconds: 0.32
+  stopDistance: 145
+  teleportOnFrames: 1
+  teleportDepartureFrame: 14
+  teleportImpactFrame: 24
+  teleportReturnFrame: 28
+  effects:
+  - type: 0
+    target: 0
+    amount: 70
+    durationTurns: 1
+  sound: {fileID: 8300000, guid: 261941b876c14a84d97e22c74669e1c9, type: 3}
+  soundVolume: 0.8

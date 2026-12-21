@@ -1,0 +1,31 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 9e3c0a4a9e3589240a8dfdd6b9581484, type: 3}
+  m_Name: Lumi_Ult
+  m_EditorClassIdentifier: Assembly-CSharp::BattleSystem.SkillData
+  displayName: "\uC0DD\uBA85\uC758 \uD30C\uB3D9"
+  cardSprite: {fileID: 21300000, guid: b695aaa0d1f2a794ab178aaf5e64b08f, type: 3}
+  description: 
+  target: 3
+  effects:
+  - type: 1
+    target: 0
+    amount: 60
+    durationTurns: 1
+  - type: 3
+    target: 0
+    amount: 30
+    durationTurns: 2
+  - type: 0
+    target: 3
+    amount: 16
+    durationTurns: 1

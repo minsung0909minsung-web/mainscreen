@@ -1,0 +1,67 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 9e3c0a4a9e3589240a8dfdd6b9581484, type: 3}
+  m_Name: YeonJihwa_1
+  m_EditorClassIdentifier: Assembly-CSharp::BattleSystem.SkillData
+  displayName: "\uC0DD\uBA85 \uD68C\uBCF5"
+  cardSprite: {fileID: 21300000, guid: ff059d2884eb73f4ab4bd125f37c41fb, type: 3}
+  description: 
+  target: 2
+  bodyMotion:
+    frames:
+    - {fileID: 21300000, guid: aba39b69e0aaf3447b386445e468ecaa, type: 3}
+    - {fileID: 21300000, guid: 4c3907d178916fb44a0033dbf6ed8865, type: 3}
+    - {fileID: 21300000, guid: 6e8ba0e87a86d74488c334182947a7f2, type: 3}
+    - {fileID: 21300000, guid: 128278009515df6438493b0271978770, type: 3}
+    - {fileID: 21300000, guid: aa23f505218be6d4a985b3fdfa07a886, type: 3}
+    - {fileID: 21300000, guid: af394c5ff96365b4d94e6a60ea8cf919, type: 3}
+    - {fileID: 21300000, guid: 650fd905c03bce746a115e25880b2aff, type: 3}
+    - {fileID: 21300000, guid: f516ae6dfedc6544b943408e9da3d4c8, type: 3}
+    - {fileID: 21300000, guid: dc22cdb9ad9bc834eacc4db93571bc49, type: 3}
+    secondsPerFrame: 0.1
+  castEffect:
+    frames: []
+    secondsPerFrame: 0.1
+  impactEffect:
+    frames:
+    - {fileID: 21300000, guid: 5f0e2ddf44463464fabf85c99edc4101, type: 3}
+    - {fileID: 21300000, guid: 1ceb2b1387492354c9c1284feb892039, type: 3}
+    - {fileID: 21300000, guid: 568abb65717f0334eb8258390638c9e7, type: 3}
+    - {fileID: 21300000, guid: b7e0482d88907e14fba313502ed93d6e, type: 3}
+    - {fileID: 21300000, guid: 85f8816928230894e94a8880639f70b5, type: 3}
+    - {fileID: 21300000, guid: 8ea2bd630a274ac43bdd2cc9d43a6268, type: 3}
+    secondsPerFrame: 0.1
+  impactFraction: 0.55
+  exactImpactFrame: 0
+  effectStartFrame: 3
+  impactEffectHitFrame: 2
+  projectileLaunchFrame: 0
+  effectSize: 370
+  projectileSprite: {fileID: 0}
+  projectileFromAbove: 0
+  projectileSeconds: 0.35
+  projectileSize: 180
+  moveToTarget: 0
+  moveSeconds: 0.3
+  stopDistance: 140
+  teleportOnFrames: 0
+  teleportDepartureFrame: 14
+  teleportImpactFrame: 24
+  teleportReturnFrame: 28
+  effects:
+  - type: 1
+    target: 0
+    amount: 18
+    durationTurns: 1
+  sound: {fileID: 8300000, guid: 2a76849a7e8c5d545a5dfd2d7ba7fb21, type: 3}
+  soundVolume: 0.8
+  effectStartSound: {fileID: 0}

@@ -20,7 +20,12 @@ public class GameManager : MonoBehaviour //GameManager 클래스 생성
     [SerializeField] private TextMeshProUGUI loadingText;
     [SerializeField, Min(0f)] private float minimumLoadingSeconds = 1f; //최소시간, 화면이 너무 빨리 바뀌는 것을 방지함
 
+    [Header("Transition")]
+    [Tooltip("켜면 시작 화면 → 로딩 화면으로 넘어갈 때 양옆 철문이 닫혔다 열린다(SceneDoorTransition).")]
+    [SerializeField] private bool useDoorTransition = true;
+
     private bool isTransitioning; //화면이 바뀌고 있는 중인지 아닌지 확인하기 위한 변수임.(중독 방지용)
+    private int shownPercent = -1; //마지막으로 표시한 퍼센트. 값이 바뀔 때만 문자열을 새로 만들기 위해 사용함
 
     private void Start()
     {
@@ -45,6 +50,7 @@ public class GameManager : MonoBehaviour //GameManager 클래스 생성
         if (screenRole != ScreenRole.Start || isTransitioning) return;
         if (!CanLoadScene(loadingScene) || !CanLoadScene(mainGameScene)) return; //loadinscene을 불러올 수 없거나, maingamescene을 불러올 수 없으면 코드가 실행되지 않음
         isTransitioning = true; //화면이 바뀌고 있는 중임을 확인하기 위해 isTransitioning을 true로 설정함
+        if (useDoorTransition && SceneDoorTransition.LoadScene(loadingScene)) return; //철문이 닫힌 뒤 로딩 씬을 불러오고 다시 열림
         SceneManager.LoadSceneAsync(loadingScene, LoadSceneMode.Single); //비동기적으로 loadingScene을 불러옴. LoadSceneMode.Single은 현재 '씬'을 제거하고 다른 씬으로 대체하는 것을 의미함. 즉, 현재 씬을 제거하고 loadingScene으로 바꾸는 것임
     }
 
@@ -87,6 +93,9 @@ public class GameManager : MonoBehaviour //GameManager 클래스 생성
     private void SetProgress(float progress)
     {
         if (loadingBar != null) loadingBar.normalizedValue = progress;
-        if (loadingText != null) loadingText.text = $"Loading... {Mathf.RoundToInt(progress * 100f)}%";
+        int percent = Mathf.RoundToInt(progress * 100f);
+        if (loadingText == null || percent == shownPercent) return; //같은 퍼센트면 문자열 생성/TMP 메시 재구성을 건너뜀
+        shownPercent = percent;
+        loadingText.text = $"Loading... {percent}%";
     }
 }

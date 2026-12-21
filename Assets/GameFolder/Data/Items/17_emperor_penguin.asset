@@ -1,0 +1,34 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4f1e09b31bb864a4b84624bd4142315c, type: 3}
+  m_Name: 17_emperor_penguin
+  m_EditorClassIdentifier: Assembly-CSharp::ItemData
+  id: emperor_penguin
+  displayName: "\uD669\u2606\uC81C\u2606\uD3AD\u2606\uADC4"
+  rarity: 3
+  icon: {fileID: 21300000, guid: 9ebb42479d14db647bd8d7e7628db036, type: 3}
+  cooldownIcon: {fileID: 0}
+  tags:
+  - "\uD328\uC2DC\uBE0C"
+  flavor: "\uD669\uC81C\uD3AD\uADC4\uB2D8 \uC624\uC168\uB2E4, \uACE0\uAC1C\uB97C
+    \uC870\uC544\uB824\uB77C!"
+  effect: "\uBC1B\uB294 \uD53C\uD574 40% \uAC10\uC18C, \uD55C \uD134 \uBD88\uC0AC\uC640
+    \uC12C\uAD11\n\xB7 \uBD88\uC0AC: \uB4A4\uC9C8 \uACF5\uACA9\uC744 \uBC1B\uC558\uC744
+    \uB54C \uBB34\uC870\uAC74 \uCCB4\uB825 1\uB85C \uD55C \uBC88 \uC0B4\uC544\uB0A8\uC74C\n\xB7
+    \uC12C\uAD11: \uBD88\uC0AC\uAC00 \uD130\uC9C8 \uB54C \uBC1C\uB3D9. \uC0C1\uB300
+    \uD55C \uD134 \uAE30\uC808"
+  recipe:
+  - {fileID: 11400000, guid: ceb8c14eb49b7e044947f9430dc41bcc, type: 2}
+  - {fileID: 11400000, guid: 80b7934ab437f2843ab64efd7de8c760, type: 2}
+  - {fileID: 11400000, guid: 6ed3876a0f263244d8b5decf7de9abcd, type: 2}
+  - {fileID: 11400000, guid: b65e7c3e05a6c0e499dc9a9ed44bb9a8, type: 2}
+  note: "\uC774\uBCA4\uD2B8\uBC29\uC5D0\uC11C\uB294 \uC870\uD569\uD560 \uC218 \uC5C6\uB2E4."

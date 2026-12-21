@@ -1,0 +1,35 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 3f8818b1b5ac27b40aabb90a8a94a2e4, type: 3}
+  m_Name: Sentinel
+  m_EditorClassIdentifier: Assembly-CSharp::BattleSystem.CharacterData
+  displayName: "\uC5F0\uAD6C\uC18C \uC13C\uD2F0\uB110"
+  role: "\uBC29\uC5B4 \uAE30\uCCB4"
+  maxHealth: 105
+  battleSprite: {fileID: 21300000, guid: d1ecad893a9c45d40a5ed6647491c5b6, type: 3}
+  portraitSprite: {fileID: 21300000, guid: d1ecad893a9c45d40a5ed6647491c5b6, type: 3}
+  idleMotion:
+    frames: []
+    secondsPerFrame: 0.1
+  hitMotion:
+    frames: []
+    secondsPerFrame: 0.1
+  poseAnchor: {x: 0.5, y: 0.85}
+  idleHeightFraction: 0.7
+  displayBodyScale: 0.88
+  skill1: {fileID: 11400000, guid: c59232450f5710c4d9846e97a54de8a8, type: 2}
+  skill2: {fileID: 11400000, guid: f4f49694a8009704383c5e9046c8216f, type: 2}
+  skill3: {fileID: 11400000, guid: e5ba839bb5034ba439486aac7460d4a5, type: 2}
+  ultimateSkill: {fileID: 11400000, guid: 86f6996d014f0f54a8896c0a903b9115, type: 2}
+  enemyHealSkill: {fileID: 0}
+  enemyHealHealthFraction: 0.4
+  enemyHealMaxUses: 0

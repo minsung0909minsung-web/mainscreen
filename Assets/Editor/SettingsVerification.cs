@@ -93,6 +93,12 @@ public static class SettingsVerification
                     var audio = new GameObject("TestSFX", typeof(AudioSource), typeof(SettingsAudioChannel));
                     Require(Mathf.Abs(audio.GetComponent<AudioSource>().volume - .55f) < .001f, "SFX volume not applied");
                     UnityEngine.Object.Destroy(audio);
+                    Require(menu.transition != null && menu.transition.IsAnimating, "Open animation did not start");
+                    menu.transition.Complete();
+                    Require(menu.transition.panel.localScale.y == 1f && menu.transition.panelGroup.interactable, "Open animation did not finish");
+                    Require(menu.tabPages.Length == 2 && menu.tabPages[0].activeSelf && !menu.tabPages[1].activeSelf, "Settings must open on the display page");
+                    menu.tabButtons[1].onClick.Invoke();
+                    Require(!menu.tabPages[0].activeSelf && menu.tabPages[1].activeSelf && menu.tabMarkers[1].activeSelf && !menu.tabMarkers[0].activeSelf, "Audio tab did not switch pages");
                     menu.nextResolution.onClick.Invoke(); menu.fullscreenButton.onClick.Invoke(); menu.ApplyDisplay();
                     PreparePreview(menu, 1280, 800);
                     break;

@@ -1,0 +1,21 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c14d773486b55c841a1fc391e21ecabf, type: 3}
+  m_Name: 03_sector_3
+  m_EditorClassIdentifier: Assembly-CSharp::SectorData
+  id: sector_3
+  displayName: "SECTOR 11 \u2014 \uBC18\uC751\uB85C"
+  preview: {fileID: 0}
+  threatLevel: 5
+  area: "\uCD5C\uD558\uCE35 \uB3D9\uB825 \uC2DC\uC124"
+  objective: "\uBC18\uC751\uB85C \uC815\uC9C0"
+  risk: "\uBC29\uC0AC\uB2A5 / \uACE0\uC704\uD5D8 \uAC1C\uCCB4"

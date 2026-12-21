@@ -1,0 +1,64 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c2d9ba479b767c54bb0a395387cf2d5f, type: 3}
+  m_Name: 04_TIMER
+  m_EditorClassIdentifier: Assembly-CSharp::CharacterData
+  id: dr-hale
+  code: d01-04-18
+  displayName: "\uD2F0\uBA54\uB974"
+  role: "\uC2E4\uD5D8\uCCB4 \xB7 DANGEROUS \uB4F1\uAE09"
+  description: "\uC2DC\uAC04\uC744 \uB2E4\uC2A4\uB9AC\uB294 \uB2A5\uB825\uC744 \uC704\uD574
+    \uB9CC\uB4E4\uC5B4\uC9C4 \uC2E4\uD5D8\uCCB4. \uD604\uC7AC \uB2A5\uB825\uC774
+    \uBD09\uC778\uB418\uC5B4 \uC788\uB2E4."
+  profile: "<color=#9fc3ff>\uC774\uB984</color>  \uD2F0\uBA54\uB974\n<color=#9fc3ff>\uCF54\uB4DC</color> 
+    d01-04-18\n<color=#9fc3ff>\uC0DD\uC77C</color>  12\uC6D4 30\uC77C\n<color=#9fc3ff>\uD0A4
+    / \uBAB8\uBB34\uAC8C</color>  206cm / 102kg\n\n<color=#9fc3ff>\uD2B9\uC9D5</color>\n\uC0DD\uAE34
+    \uAC83\uACFC \uB2E4\uB974\uAC8C \uB9D0\uC744 \uC798\uD558\uBA70, \uB9D0\uD558\uB294
+    \uAC83\uC744 \uBCF4\uC544 \uC2DC\uACE8\uC5D0\uC11C \uC790\uB780 \uB4EF\uD558\uB2E4.\n\n\uB4F1\uAE09\uC774
+    dangerous\uC778 \uC774\uC720\uB294 \uB2A5\uB825 \uB54C\uBB38\uC774\uBA70, \uD604\uC7AC\uB294
+    \uB2A5\uB825\uC774 \uBD09\uC778\uB41C \uC0C1\uD0DC\uC774\uB2E4. \uB2A5\uB825\uC774
+    \uD574\uC81C\uB418\uBA74 \uB300\uB3C4\uC2DC 3\uAC1C \uC815\uB3C4 \uD06C\uAE30
+    \uC548\uC5D0 \uC788\uB294 \uC0AC\uB78C\uB4E4\uC744 \uBAA8\uB450 \uC8FD\uC77C
+    \uC815\uB3C4\uB85C \uAC15\uB825\uD55C \uB2A5\uB825\uC744 \uAC00\uC9C0\uACE0 \uC788\uB2E4.\n\n<color=#9fc3ff>\uAE30\uB85D</color>\n\uCC98\uC74C
+    \uB9CC\uB4E4\uC5B4\uC9C8 \uB54C \uC544\uCE74\uC2DD \uB808\uCF54\uB4DC\uC758 \uC2DC\uAC04\uC744
+    \uB2E4\uC2A4\uB9AC\uB294 \uB2A5\uB825\uC744 \uB2E4\uB8E8\uAE30 \uC704\uD574 \uC2E4\uD5D8\uB418\uC5C8\uB2E4.
+    \uC5F0\uAD6C\uC6D0\uC5D0\uAC8C\uB294 \uC545\uAC10\uC815\uB3C4, \uC88B\uC740 \uAC10\uC815\uB3C4
+    \uAC00\uC9C0\uACE0 \uC788\uC9C0 \uC54A\uB2E4."
+  portrait: {fileID: 1322171259704148400, guid: 77d583f8ae9dd174f88f9fa477a01d62, type: 3}
+  idleFrames:
+  - {fileID: 1322171259704148400, guid: 77d583f8ae9dd174f88f9fa477a01d62, type: 3}
+  - {fileID: 7739858022168491468, guid: 9e0d7e879935fdc4d880f165c6bb674f, type: 3}
+  - {fileID: 6473972788145824620, guid: 0f5c45b2ae4fd9d44a49a7787e7c1076, type: 3}
+  - {fileID: -9102093493600555822, guid: 449f31901d40c5a4995775f9d0c1f00f, type: 3}
+  - {fileID: -7535985228534150805, guid: a6cbf77c868b1cb44a8aab3232e34d5f, type: 3}
+  idleFps: 6
+  maxHp: 110
+  attack: 22
+  defense: 5
+  unlockedByDefault: 1
+  uniqueCards:
+  - cardName: "\uC2DC\uAC04 \uD0C0\uACA9"
+    description: "\uB300\uC0C1: \uC801 1\uBA85\n\u2022 \uB370\uBBF8\uC9C0 22"
+    art: {fileID: 21300000, guid: 342ddd0e65babfa4e996e95a1a4e747a, type: 3}
+  - cardName: "\uC2DC\uAC04 \uC65C\uACE1"
+    description: "\uB300\uC0C1: \uC801 1\uBA85\n\u2022 \uB370\uBBF8\uC9C0 38\n\u2022
+      \uACF5\uACA9\uB825 20% \uAC10\uC18C (2\uD134)"
+    art: {fileID: 21300000, guid: 342ddd0e65babfa4e996e95a1a4e747a, type: 3}
+  - cardName: "\uC2DC\uAC04 \uAC15\uD0C8"
+    description: "\uB300\uC0C1: \uC801 1\uBA85\n\u2022 \uB370\uBBF8\uC9C0 48\n\u2022
+      \uC790\uAE30 \uC790\uC2E0: \uAC00\uD55C \uD53C\uD574\uC758 25%\uB9CC\uD07C
+      \uCCB4\uB825 \uD68C\uBCF5"
+    art: {fileID: 21300000, guid: 342ddd0e65babfa4e996e95a1a4e747a, type: 3}
+  - cardName: "\uC2DC\uAC04\uC758 \uB05D"
+    description: "\uB300\uC0C1: \uC801 \uC804\uCCB4\n\u2022 \uB370\uBBF8\uC9C0 72\n\u2022
+      \uAE30\uC808: \uD589\uB3D9 \uBD88\uAC00 (1\uD134)"
+    art: {fileID: 21300000, guid: 342ddd0e65babfa4e996e95a1a4e747a, type: 3}

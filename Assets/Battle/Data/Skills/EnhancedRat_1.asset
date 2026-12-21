@@ -1,0 +1,60 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 9e3c0a4a9e3589240a8dfdd6b9581484, type: 3}
+  m_Name: EnhancedRat_1
+  m_EditorClassIdentifier: Assembly-CSharp::BattleSystem.SkillData
+  displayName: "\uBB3C\uC5B4\uB72F\uAE30"
+  cardSprite: {fileID: 21300000, guid: f6e5e7469be464b4481598748af1ffe4, type: 3}
+  description: 
+  target: 0
+  bodyMotion:
+    frames:
+    - {fileID: 21300000, guid: 81e6baa8312e3c341955b680e33dc59a, type: 3}
+    - {fileID: 21300000, guid: 4980c535696b504448174c197053566a, type: 3}
+    - {fileID: 21300000, guid: aeda833b5883c864f9278cc663136790, type: 3}
+    - {fileID: 21300000, guid: 6ad21fe860baca847a34af0443f67850, type: 3}
+    - {fileID: 21300000, guid: 2d3f17b9c226685438e5952409397f67, type: 3}
+    - {fileID: 21300000, guid: dc2802d8833b0e94e9177fb616625fa7, type: 3}
+    - {fileID: 21300000, guid: 26e05be554d87464e924122ecabedb01, type: 3}
+    - {fileID: 21300000, guid: 25cde98f7c3b3f045876800c3751bfb5, type: 3}
+    - {fileID: 21300000, guid: 8c5432f912ac6c24cbbf1ea0da638f1b, type: 3}
+    - {fileID: 21300000, guid: cb08afa78051cc7499f8f626c00566f5, type: 3}
+    secondsPerFrame: 0.08
+  castEffect:
+    frames: []
+    secondsPerFrame: 0.1
+  impactEffect:
+    frames: []
+    secondsPerFrame: 0.1
+  impactFraction: 0.6
+  exactImpactFrame: 7
+  effectStartFrame: 0
+  impactEffectHitFrame: 0
+  projectileLaunchFrame: 0
+  effectSize: 370
+  projectileSprite: {fileID: 0}
+  projectileSeconds: 0.35
+  projectileSize: 180
+  moveToTarget: 1
+  moveSeconds: 0.28
+  stopDistance: 158
+  teleportOnFrames: 0
+  teleportDepartureFrame: 14
+  teleportImpactFrame: 24
+  teleportReturnFrame: 28
+  effects:
+  - type: 0
+    target: 0
+    amount: 26
+    durationTurns: 1
+  sound: {fileID: 0}
+  soundVolume: 0.8

@@ -1,0 +1,31 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4f1e09b31bb864a4b84624bd4142315c, type: 3}
+  m_Name: 25_sorcerer_penguin
+  m_EditorClassIdentifier: Assembly-CSharp::ItemData
+  id: sorcerer_penguin
+  displayName: "\uACE0\u2606\uC8E0\u2606\uD3AD\u2606\uADC4"
+  rarity: 3
+  icon: {fileID: 21300000, guid: ce2013c9a035e864fba60c07ccfcfd95, type: 3}
+  cooldownIcon: {fileID: 0}
+  tags: []
+  flavor: "\uD5C8\uC2DD \u300C\u7D2B\u300D \uBB34\uB77C\uC0AC\uD0A4"
+  effect: "\uACF5\uACA9 \uBC0F \uCCB4\uB825 30% \uC99D\uAC00. \uC801\uAD70\uC740
+    \uCCB4\uB825\uC774 30%(\uBCF4\uC2A4\uB294 20%) \uB0A8\uC558\uC744 \uB54C\uBD80\uD130
+    \uD5C8\uC2DD \uC2A4\uD0DD\uC774 \uC313\uC778\uB2E4(\uD134\uB9C8\uB2E4 1~5 \uBB34\uC791\uC704
+    \uC911\uCCA9). \uD5C8\uC2DD \uC2A4\uD0DD\uC774 20\uC744 \uB118\uC73C\uBA74 \uCC98\uD615."
+  recipe:
+  - {fileID: 11400000, guid: ceb8c14eb49b7e044947f9430dc41bcc, type: 2}
+  - {fileID: 11400000, guid: 3dc6385ccba9c5646bd2b08fab7ea8fc, type: 2}
+  - {fileID: 11400000, guid: 0e958e6987d8e894f8467add4f4c316a, type: 2}
+  - {fileID: 11400000, guid: 6dab09506c472004b8b82566cbbade77, type: 2}
+  note: 

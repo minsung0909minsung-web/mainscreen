@@ -1,0 +1,69 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 9e3c0a4a9e3589240a8dfdd6b9581484, type: 3}
+  m_Name: Turtle_2
+  m_EditorClassIdentifier: Assembly-CSharp::BattleSystem.SkillData
+  displayName: "\uB4F1\uAECD\uC9C8 \uBC29\uC5B4"
+  cardSprite: {fileID: 21300000, guid: 08287945082f60743b9ed1b3ca0effd5, type: 3}
+  description: 
+  target: 2
+  bodyMotion:
+    frames:
+    - {fileID: 21300000, guid: fcb1b792102cf894e8c769dfbf3ebbd5, type: 3}
+    - {fileID: 21300000, guid: aa58e3e149f233442b9ba2011125c25e, type: 3}
+    - {fileID: 21300000, guid: e7526256c7a664f409e2df55ae290f95, type: 3}
+    - {fileID: 21300000, guid: 61d8cdf861eb93a4184e74d94171061b, type: 3}
+    - {fileID: 21300000, guid: 6d922cf511829cf4ea824288517422ea, type: 3}
+    - {fileID: 21300000, guid: 2e42c50049e2a2e4ea075409497f2da5, type: 3}
+    - {fileID: 21300000, guid: 50974204e9652f845b53ceb09fb2df06, type: 3}
+    - {fileID: 21300000, guid: e33f53c132a20cb438ac0e91dd9a5d6c, type: 3}
+    - {fileID: 21300000, guid: f5fe978a89312d44ba7e74c272e562b5, type: 3}
+    - {fileID: 21300000, guid: d6821697b491027409f8e1b50ffce5e7, type: 3}
+    - {fileID: 21300000, guid: 69f68dacf31f726448039f8ae331ed71, type: 3}
+    - {fileID: 21300000, guid: 992dcfb56f8794e44bb2c9abf62f7cc4, type: 3}
+    - {fileID: 21300000, guid: c29d75a9bd69a1e4180490a18a70b2b4, type: 3}
+    secondsPerFrame: 0.085
+  castEffect:
+    frames: []
+    secondsPerFrame: 0.1
+  impactEffect:
+    frames: []
+    secondsPerFrame: 0.1
+  impactFraction: 0.55
+  exactImpactFrame: 10
+  effectStartFrame: 0
+  impactEffectHitFrame: 0
+  projectileLaunchFrame: 0
+  effectSize: 370
+  projectileSprite: {fileID: 0}
+  projectileFromAbove: 0
+  projectileSeconds: 0.35
+  projectileSize: 180
+  moveToTarget: 0
+  moveSeconds: 0.3
+  stopDistance: 140
+  teleportOnFrames: 0
+  teleportDepartureFrame: 14
+  teleportImpactFrame: 24
+  teleportReturnFrame: 28
+  effects:
+  - type: 2
+    target: 0
+    amount: 30
+    durationTurns: 1
+  - type: 8
+    target: 1
+    amount: 1
+    durationTurns: 1
+  sound: {fileID: 8300000, guid: 9e1c58db38971d040a046702e9ffa7d9, type: 3}
+  soundVolume: 0.8
+  effectStartSound: {fileID: 0}

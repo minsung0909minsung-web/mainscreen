@@ -1,0 +1,30 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4f1e09b31bb864a4b84624bd4142315c, type: 3}
+  m_Name: 03_rebirth_seed
+  m_EditorClassIdentifier: Assembly-CSharp::ItemData
+  id: rebirth_seed
+  displayName: "\uD658\uC6D0\uC528"
+  rarity: 3
+  icon: {fileID: 21300000, guid: b33c5dc403819344987d3525cdc65697, type: 3}
+  cooldownIcon: {fileID: 0}
+  tags:
+  - "\uD328\uC2DC\uBE0C"
+  - "1\uD68C \uC0AC\uC6A9"
+  flavor: "\uC544\uCE74\uC0E4\uC758 \uC601\uD5A5\uC744 \uC624\uB7AB\uB3D9\uC548 \uBC1B\uC544\uC628
+    \uC528\uC557."
+  effect: "\uCC98\uC74C \uC8FD\uC740 \uC544\uAD70\uC744 \uAC01\uC131 \uC0C1\uD0DC\uB85C
+    \uBD80\uD65C. \uCF54\uC2A4\uD2B8 \uC81C\uD55C \uC5C6\uC774 \uC2A4\uD0AC\uC744
+    \uC4F8 \uC218 \uC788\uC9C0\uB9CC, \uB9E4 \uD134\uB9C8\uB2E4 \uCD5C\uB300 \uCCB4\uB825\uC758
+    20%\uAC00 \uAE4E\uC778\uB2E4. (\uC57D 5\uD134\uAC04 \uAC01\uC131)"
+  recipe: []
+  note: 
